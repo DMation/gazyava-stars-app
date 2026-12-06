@@ -2747,14 +2747,7 @@
   }
 
 </style>
-<script type="importmap" data-live-star="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
+
 </head>
 <body>
 <svg class="svg-defs" aria-hidden="true" focusable="false">
@@ -8605,838 +8598,911 @@
 
 </script>
 <script type="module" data-live-star="module">
-import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-
 const host = document.querySelector('.screen--home .star-art');
 if (host) initLiveStar(host);
 
+let starStarted = false;
 function initLiveStar(host) {
+  if (starStarted) return;
+  starStarted = true;
+  // Локальный three.js грузим после первого кадра, чтобы не блокировать
+  // появление интерфейса на медленном мобильном интернете.
+  setTimeout(() => {
+    import('./vendor/three.module.js')
+      .then((THREE) => import('./vendor/three-addons/lights/RectAreaLightUniformsLib.js')
+        .then(({ RectAreaLightUniformsLib }) => startStar(THREE, RectAreaLightUniformsLib)))
+      .catch((error) => console.warn('3D star fallback:', error));
+  }, 60);
+}
+
+function startStar(THREE, RectAreaLightUniformsLib) {
   try {
-    const isMobile = window.matchMedia('(pointer: coarse)').matches ||
-      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    // На телефонах ограничиваем число пикселей и отключаем MSAA:
-    // мобильный Safari сбрасывает WebGL-контекст при перегрузке памяти.
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+  const isMobile = window.matchMedia('(pointer: coarse)').matches ||
+    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // На телефонах ограничиваем число пикселей и отключаем MSAA:
+  // мобильный Safari сбрасывает WebGL-контекст при перегрузке памяти.
+  // На iOS рисуем в 1x: Retina-буфер 1.5x — частая причина потери контекста.
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, isIOS ? 1 : (isMobile ? 1.5 : 2));
+  // Облегчённый путь для всех телефонов: без PMREM, RectAreaLight-текстур,
+  // clearcoat/iridescence и с меньшим числом снежных мешей.
+  const LITE = isMobile;
 
-    const canvas = document.createElement('canvas');
-    canvas.className = 'star-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    // Явные размеры и прозрачный фон — canvas не должен давать чёрный прямоугольник.
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    canvas.style.background = 'transparent';
-    host.appendChild(canvas);
+  const canvas = document.createElement('canvas');
+  canvas.className = 'star-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  // Явные размеры и прозрачный фон — canvas не должен давать чёрный прямоугольник.
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.display = 'block';
+  canvas.style.background = 'transparent';
+  host.appendChild(canvas);
 
-    // Если WebGL недоступен, сразу оставляем CSS-звезду (.star-img),
-    // а не пустой/чёрный canvas.
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'default' });
-    if (!gl) throw new Error('WebGL2 unavailable');
+  // Если WebGL недоступен, сразу оставляем CSS-звезду (.star-img),
+  // а не пустой/чёрный canvas.
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'default' });
+  if (!gl) throw new Error('WebGL2 unavailable');
 
-    RectAreaLightUniformsLib.init();
+  if (!LITE) RectAreaLightUniformsLib.init();
 
-    const size = 340;
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      context: gl,
-      antialias: false,
-      alpha: true,
-      powerPreference: 'default'
-    });
-    renderer.setSize(size, size, false);
-    renderer.setPixelRatio(pixelRatio);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setClearColor(0x000000, 0);
-    // Пост-процессинга (Bloom/EffectComposer) здесь нет специально:
-    // на мобильных он съедает видеопамять и вызывает чёрный экран.
+  const size = 340;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context: gl,
+    antialias: false,
+    alpha: true,
+    powerPreference: 'default'
+  });
+  renderer.setSize(size, size, false);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  // Пост-процессинга (Bloom/EffectComposer) здесь нет специально:
+  // на мобильных он съедает видеопамять и вызывает чёрный экран.
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    camera.position.set(0, 0, 10.8);
-    camera.lookAt(0, 0, 0);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  camera.position.set(0, 0, 10.8);
+  camera.lookAt(0, 0, 0);
 
-    /* ---------- восстановление после потери WebGL-контекста ----------
-       iOS выгружает контекст, когда вкладка уходит в фон или заканчивается
-       видеопамять. Пока контекст потерян — показываем CSS-звезду,
-       после восстановления возвращаем 3D. */
-    let contextLost = false;
-    canvas.addEventListener('webglcontextlost', (event) => {
-      event.preventDefault();
-      contextLost = true;
+  /* ---------- восстановление после потери WebGL-контекста ----------
+     iOS выгружает контекст, когда вкладка уходит в фон или заканчивается
+     видеопамять. Пока контекст потерян — показываем CSS-звезду,
+     после восстановления возвращаем 3D. */
+  let contextLost = false;
+  let contextLosses = 0;
+  let abandoned = false;
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    contextLost = true;
+    contextLosses += 1;
+    host.classList.remove('is-live');
+    // Второй сброс подряд — iOS не тянет сцену. Навсегда оставляем
+    // лёгкую CSS-звезду, чтобы не было мигания и чёрных вспышек.
+    if (contextLosses >= 2) {
+      abandoned = true;
+      canvas.remove();
+    }
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (abandoned) return;
+    contextLost = false;
+    try {
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(size, size, false);
+      renderer.render(scene, camera);
+      host.classList.add('is-live');
+    } catch (error) {
       host.classList.remove('is-live');
-    }, false);
-    canvas.addEventListener('webglcontextrestored', () => {
-      contextLost = false;
-      try {
-        renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(size, size, false);
+    }
+  }, false);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || abandoned) return;
+    try {
+      if (renderer.getContext().isContextLost()) {
+        renderer.forceContextRestore();
+      } else {
         renderer.render(scene, camera);
-        host.classList.add('is-live');
-      } catch (error) {
-        host.classList.remove('is-live');
       }
-    }, false);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
-      try {
-        if (renderer.getContext().isContextLost()) {
-          renderer.forceContextRestore();
-        } else {
-          renderer.render(scene, camera);
-        }
-      } catch (error) {
-        host.classList.remove('is-live');
-      }
-    });
-
-    /* ---------- сезонная среда: отражения и свет под тему ----------
-       Металл отражает то, что вокруг. Поэтому у каждого сезона свой
-       «павильон» из цветных панелей + свой набор ламп, и звезда
-       визуально становится частью фона, а не отдельным объектом. */
-    const SEASON = document.documentElement.dataset.season || 'winter';
-    const HOLIDAY = document.documentElement.dataset.holiday || 'none';
-    const NO_SNOW_HOLIDAYS = ['april', 'victory', 'school', 'halloween', 'blackfriday'];
-
-    const ENVS = {
-      winter: {
-        bg: 0x1a2338,
-        panels: [
-          [0xf4f8ff, 7.0, 7, 7, -3.2, 3.8, 6],   // холодный белый ключ
-          [0xa9cdff, 5.6, 2.6, 9, 6.4, 0, 4.5],  // ледяной синий сбоку
-          [0xdfe9ff, 4.0, 6, 1.8, 0, -4.6, 5],   // снежный отражённый низ
-          [0xfff6e6, 2.8, 10, 3, 0, 7, -4],      // верхняя полоса неба
-          [0xcddfff, 1.4, 12, 12, 0, 0, -8],
-          [0xc7dbff, 0.8, 12, 12, -9, 0, 3],
-          [0xf2f7ff, 0.5, 10, 10, 9, 2, 2]
-        ],
-        lights: { key: 0xffeccd, keyI: 54, box1: 0xdceeff, box1I: 4.6, box2: 0xc4dcff, box2I: 3.2, rim: 0x9ec4ff, rimI: 52, rim2: 0xe8f2ff, rim2I: 24, exp: 1.10 }
-      },
-      spring: {
-        bg: 0x2b1b26,
-        panels: [
-          [0xfff4f8, 9.0, 7, 7, -3.2, 3.8, 6],   // тёплый розово-белый
-          [0xc9f0d2, 6.0, 2.6, 9, 6.4, 0, 4.5],  // зелёная листва сбоку
-          [0xffd3e2, 4.5, 6, 1.8, 0, -4.6, 5],   // лепестки снизу
-          [0xffffff, 3.0, 10, 3, 0, 7, -4],
-          [0xf6d9e6, 1.5, 12, 12, 0, 0, -8],
-          [0xd8f2de, 0.85, 12, 12, -9, 0, 3],
-          [0xffe4ee, 0.6, 10, 10, 9, 2, 2]
-        ],
-        lights: { key: 0xfff0f5, keyI: 56, box1: 0xffe1ec, box1I: 5, box2: 0xd6f2dc, box2I: 3.4, rim: 0xa8e0b2, rimI: 48, rim2: 0xffbfd6, rim2I: 30, exp: 1.12 }
-      },
-      summer: {
-        bg: 0x14263a,
-        panels: [
-          [0xfffdf2, 10.0, 7, 7, -3.2, 3.8, 6],  // солнце
-          [0x8fd8ff, 7.0, 2.6, 9, 6.4, 0, 4.5],  // небо сбоку
-          [0x63c8e8, 5.0, 6, 1.8, 0, -4.6, 5],   // море снизу
-          [0xffffff, 3.4, 10, 3, 0, 7, -4],
-          [0xa9e2f6, 1.6, 12, 12, 0, 0, -8],
-          [0x7fd0ee, 0.95, 12, 12, -9, 0, 3],
-          [0xfff0c8, 0.6, 10, 10, 9, 2, 2]
-        ],
-        lights: { key: 0xfffaf0, keyI: 64, box1: 0xd8f2ff, box1I: 5.5, box2: 0xa8e6ff, box2I: 4.0, rim: 0x6fd0ff, rimI: 50, rim2: 0xffdca8, rim2I: 30, exp: 1.15 }
-      },
-      autumn: {
-        bg: 0x2a170c,
-        panels: [
-          [0xfff0d2, 9.0, 7, 7, -3.2, 3.8, 6],   // тёплое солнце
-          [0xffab52, 6.5, 2.6, 9, 6.4, 0, 4.5],  // оранжевая листва
-          [0xd8552a, 4.5, 6, 1.8, 0, -4.6, 5],   // багряный низ
-          [0xfff8ea, 3.0, 10, 3, 0, 7, -4],
-          [0xf0b271, 1.6, 12, 12, 0, 0, -8],
-          [0xc7502a, 1.0, 12, 12, -9, 0, 3],
-          [0xffd9a0, 0.65, 10, 10, 9, 2, 2]
-        ],
-        lights: { key: 0xffe7c0, keyI: 60, box1: 0xffd9a8, box1I: 5, box2: 0xffb066, box2I: 3.8, rim: 0xd96a32, rimI: 46, rim2: 0xffd48a, rim2I: 28, exp: 1.13 }
-      },
-      halloween: {
-        bg: 0x1b1029,
-        panels: [
-          [0xffd9a8, 8.0, 7, 7, -3.2, 3.8, 6],   // тёплая «тыквенная» лампа
-          [0xa96bff, 7.0, 2.6, 9, 6.4, 0, 4.5],  // фиолетовый край
-          [0xff8f3c, 4.8, 6, 1.8, 0, -4.6, 5],   // оранжевое снизу
-          [0xf0e4ff, 3.0, 10, 3, 0, 7, -4],      // лунный свет сверху
-          [0x7a3fd0, 1.7, 12, 12, 0, 0, -8],
-          [0x5a2a9a, 1.0, 12, 12, -9, 0, 3],
-          [0xffb257, 0.7, 10, 10, 9, 2, 2]
-        ],
-        lights: { key: 0xffe0b0, keyI: 52, box1: 0xffc98a, box1I: 4.6, box2: 0xb07cff, box2I: 4.2, rim: 0x9a5cff, rimI: 55, rim2: 0xff9a3c, rim2I: 34, exp: 1.10 }
-      }
-    };
-    const ENV = ENVS[SEASON] || ENVS.winter;
-
-    /* ---------- праздничная подмена среды ----------
-       Ключевые панели и лампы подкрашиваем в цвета ивента, чтобы
-       отражения на металле совпадали с фоном экрана. */
-    const HOLIDAY_ENV = {
-      newyear:     { bg: 0x14251b, panel2: 0x8fe3b0, rim: 0x8fe3b0, rim2: 0xffd36e, key: 0xfff1cf, rimI: 42, rim2I: 30 },
-      valentine:   { bg: 0x2f1120, panel2: 0xff9cba, rim: 0xff6f9f, rim2: 0xffb0c8, key: 0xffe6ee, rimI: 38, rim2I: 30 },
-      defender:    { bg: 0x1b211d, panel2: 0xaab8a5, rim: 0xaab8a5, rim2: 0xd9bd7a, key: 0xf2f4f1, rimI: 34, rim2I: 26 },
-      women:       { bg: 0x2b1630, panel2: 0xd79ae0, rim: 0xd79ae0, rim2: 0xf5b8d4, key: 0xfdeaf6, rimI: 36, rim2I: 30 },
-      april:       { bg: 0x2a2114, panel2: 0x8fe3b0, rim: 0xffd35e, rim2: 0xff8f8f, key: 0xfffbe8, rimI: 40, rim2I: 26 },
-      victory:     { bg: 0x1f221a, panel2: 0xcfc79a, rim: 0xe3c473, rim2: 0xff9a6a, key: 0xfff6e0, rimI: 36, rim2I: 24 },
-      school:      { bg: 0x14202e, panel2: 0x7cb8f2, rim: 0x7cb8f2, rim2: 0xffcf6b, key: 0xf6faff, rimI: 38, rim2I: 28 },
-      halloween:   { bg: 0x1b1029, panel2: 0xb98cff, rim: 0x9a5cff, rim2: 0xff9a3c, key: 0xffe0b0, rimI: 42, rim2I: 30 },
-      blackfriday: { bg: 0x200d15, panel2: 0xff3b6b, rim: 0x8e1436, rim2: 0x169e86, key: 0xfff3f6, rimI: 30, rim2I: 24 }
-    };
-    const HENV = HOLIDAY_ENV[HOLIDAY];
-    if (HENV) {
-      ENV.bg = HENV.bg;
-      ENV.panels[1][0] = HENV.panel2;
-      ENV.lights.key = HENV.key;
-      ENV.lights.rim = HENV.rim;
-      ENV.lights.rimI = HENV.rimI;
-      ENV.lights.rim2 = HENV.rim2;
-      ENV.lights.rim2I = HENV.rim2I;
+    } catch (error) {
+      host.classList.remove('is-live');
     }
+  });
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(ENV.bg);
-    const panelGeo = new THREE.PlaneGeometry(1, 1);
-    function addPanel(color, power, w, h, x, y, z) {
-      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(panelGeo, mat);
-      mesh.scale.set(w, h, 1);
-      mesh.position.set(x, y, z);
-      mesh.lookAt(0, 0, 0);
-      envScene.add(mesh);
+  /* ---------- сезонная среда: отражения и свет под тему ----------
+     Металл отражает то, что вокруг. Поэтому у каждого сезона свой
+     «павильон» из цветных панелей + свой набор ламп, и звезда
+     визуально становится частью фона, а не отдельным объектом. */
+  const SEASON = document.documentElement.dataset.season || 'winter';
+  const HOLIDAY = document.documentElement.dataset.holiday || 'none';
+  const NO_SNOW_HOLIDAYS = ['april', 'victory', 'school', 'halloween', 'blackfriday'];
+
+  const ENVS = {
+    winter: {
+      bg: 0x1a2338,
+      panels: [
+        [0xf4f8ff, 7.0, 7, 7, -3.2, 3.8, 6],   // холодный белый ключ
+        [0xa9cdff, 5.6, 2.6, 9, 6.4, 0, 4.5],  // ледяной синий сбоку
+        [0xdfe9ff, 4.0, 6, 1.8, 0, -4.6, 5],   // снежный отражённый низ
+        [0xfff6e6, 2.8, 10, 3, 0, 7, -4],      // верхняя полоса неба
+        [0xcddfff, 1.4, 12, 12, 0, 0, -8],
+        [0xc7dbff, 0.8, 12, 12, -9, 0, 3],
+        [0xf2f7ff, 0.5, 10, 10, 9, 2, 2]
+      ],
+      lights: { key: 0xffeccd, keyI: 54, box1: 0xdceeff, box1I: 4.6, box2: 0xc4dcff, box2I: 3.2, rim: 0x9ec4ff, rimI: 52, rim2: 0xe8f2ff, rim2I: 24, exp: 1.10 }
+    },
+    spring: {
+      bg: 0x2b1b26,
+      panels: [
+        [0xfff4f8, 9.0, 7, 7, -3.2, 3.8, 6],   // тёплый розово-белый
+        [0xc9f0d2, 6.0, 2.6, 9, 6.4, 0, 4.5],  // зелёная листва сбоку
+        [0xffd3e2, 4.5, 6, 1.8, 0, -4.6, 5],   // лепестки снизу
+        [0xffffff, 3.0, 10, 3, 0, 7, -4],
+        [0xf6d9e6, 1.5, 12, 12, 0, 0, -8],
+        [0xd8f2de, 0.85, 12, 12, -9, 0, 3],
+        [0xffe4ee, 0.6, 10, 10, 9, 2, 2]
+      ],
+      lights: { key: 0xfff0f5, keyI: 56, box1: 0xffe1ec, box1I: 5, box2: 0xd6f2dc, box2I: 3.4, rim: 0xa8e0b2, rimI: 48, rim2: 0xffbfd6, rim2I: 30, exp: 1.12 }
+    },
+    summer: {
+      bg: 0x14263a,
+      panels: [
+        [0xfffdf2, 10.0, 7, 7, -3.2, 3.8, 6],  // солнце
+        [0x8fd8ff, 7.0, 2.6, 9, 6.4, 0, 4.5],  // небо сбоку
+        [0x63c8e8, 5.0, 6, 1.8, 0, -4.6, 5],   // море снизу
+        [0xffffff, 3.4, 10, 3, 0, 7, -4],
+        [0xa9e2f6, 1.6, 12, 12, 0, 0, -8],
+        [0x7fd0ee, 0.95, 12, 12, -9, 0, 3],
+        [0xfff0c8, 0.6, 10, 10, 9, 2, 2]
+      ],
+      lights: { key: 0xfffaf0, keyI: 64, box1: 0xd8f2ff, box1I: 5.5, box2: 0xa8e6ff, box2I: 4.0, rim: 0x6fd0ff, rimI: 50, rim2: 0xffdca8, rim2I: 30, exp: 1.15 }
+    },
+    autumn: {
+      bg: 0x2a170c,
+      panels: [
+        [0xfff0d2, 9.0, 7, 7, -3.2, 3.8, 6],   // тёплое солнце
+        [0xffab52, 6.5, 2.6, 9, 6.4, 0, 4.5],  // оранжевая листва
+        [0xd8552a, 4.5, 6, 1.8, 0, -4.6, 5],   // багряный низ
+        [0xfff8ea, 3.0, 10, 3, 0, 7, -4],
+        [0xf0b271, 1.6, 12, 12, 0, 0, -8],
+        [0xc7502a, 1.0, 12, 12, -9, 0, 3],
+        [0xffd9a0, 0.65, 10, 10, 9, 2, 2]
+      ],
+      lights: { key: 0xffe7c0, keyI: 60, box1: 0xffd9a8, box1I: 5, box2: 0xffb066, box2I: 3.8, rim: 0xd96a32, rimI: 46, rim2: 0xffd48a, rim2I: 28, exp: 1.13 }
+    },
+    halloween: {
+      bg: 0x1b1029,
+      panels: [
+        [0xffd9a8, 8.0, 7, 7, -3.2, 3.8, 6],   // тёплая «тыквенная» лампа
+        [0xa96bff, 7.0, 2.6, 9, 6.4, 0, 4.5],  // фиолетовый край
+        [0xff8f3c, 4.8, 6, 1.8, 0, -4.6, 5],   // оранжевое снизу
+        [0xf0e4ff, 3.0, 10, 3, 0, 7, -4],      // лунный свет сверху
+        [0x7a3fd0, 1.7, 12, 12, 0, 0, -8],
+        [0x5a2a9a, 1.0, 12, 12, -9, 0, 3],
+        [0xffb257, 0.7, 10, 10, 9, 2, 2]
+      ],
+      lights: { key: 0xffe0b0, keyI: 52, box1: 0xffc98a, box1I: 4.6, box2: 0xb07cff, box2I: 4.2, rim: 0x9a5cff, rimI: 55, rim2: 0xff9a3c, rim2I: 34, exp: 1.10 }
     }
-    ENV.panels.forEach(p => addPanel.apply(null, p));
+  };
+  const ENV = ENVS[SEASON] || ENVS.winter;
+
+  /* ---------- праздничная подмена среды ----------
+     Ключевые панели и лампы подкрашиваем в цвета ивента, чтобы
+     отражения на металле совпадали с фоном экрана. */
+  const HOLIDAY_ENV = {
+    newyear:     { bg: 0x14251b, panel2: 0x8fe3b0, rim: 0x8fe3b0, rim2: 0xffd36e, key: 0xfff1cf, rimI: 42, rim2I: 30 },
+    valentine:   { bg: 0x2f1120, panel2: 0xff9cba, rim: 0xff6f9f, rim2: 0xffb0c8, key: 0xffe6ee, rimI: 38, rim2I: 30 },
+    defender:    { bg: 0x1b211d, panel2: 0xaab8a5, rim: 0xaab8a5, rim2: 0xd9bd7a, key: 0xf2f4f1, rimI: 34, rim2I: 26 },
+    women:       { bg: 0x2b1630, panel2: 0xd79ae0, rim: 0xd79ae0, rim2: 0xf5b8d4, key: 0xfdeaf6, rimI: 36, rim2I: 30 },
+    april:       { bg: 0x2a2114, panel2: 0x8fe3b0, rim: 0xffd35e, rim2: 0xff8f8f, key: 0xfffbe8, rimI: 40, rim2I: 26 },
+    victory:     { bg: 0x1f221a, panel2: 0xcfc79a, rim: 0xe3c473, rim2: 0xff9a6a, key: 0xfff6e0, rimI: 36, rim2I: 24 },
+    school:      { bg: 0x14202e, panel2: 0x7cb8f2, rim: 0x7cb8f2, rim2: 0xffcf6b, key: 0xf6faff, rimI: 38, rim2I: 28 },
+    halloween:   { bg: 0x1b1029, panel2: 0xb98cff, rim: 0x9a5cff, rim2: 0xff9a3c, key: 0xffe0b0, rimI: 42, rim2I: 30 },
+    blackfriday: { bg: 0x200d15, panel2: 0xff3b6b, rim: 0x8e1436, rim2: 0x169e86, key: 0xfff3f6, rimI: 30, rim2I: 24 }
+  };
+  const HENV = HOLIDAY_ENV[HOLIDAY];
+  if (HENV) {
+    ENV.bg = HENV.bg;
+    ENV.panels[1][0] = HENV.panel2;
+    ENV.lights.key = HENV.key;
+    ENV.lights.rim = HENV.rim;
+    ENV.lights.rimI = HENV.rimI;
+    ENV.lights.rim2 = HENV.rim2;
+    ENV.lights.rim2I = HENV.rim2I;
+  }
+
+  const pmrem = LITE ? null : new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(ENV.bg);
+  const panelGeo = new THREE.PlaneGeometry(1, 1);
+  function addPanel(color, power, w, h, x, y, z) {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(panelGeo, mat);
+    mesh.scale.set(w, h, 1);
+    mesh.position.set(x, y, z);
+    mesh.lookAt(0, 0, 0);
+    envScene.add(mesh);
+  }
+  ENV.panels.forEach(p => addPanel.apply(null, p));
+  // PMREM — самая тяжёлая часть инициализации (рендер кубической карты).
+  // На мобильных заменяем её на простой Scene.environment из тех же панелей
+  // через маленький RoomEnvironment-подобный куб нельзя, поэтому используем
+  // градиентную сферу и обычные источники света.
+  if (!LITE) {
     scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+  } else {
+    // Дешёвое окружение для металла: крошечная эквиректангулярная
+    // градиентная текстура вместо PMREM. Даёт блики без рендера кубмапы.
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 64;
+    envCanvas.height = 32;
+    const envCtx = envCanvas.getContext('2d');
+    const gradient = envCtx.createLinearGradient(0, 0, 0, 32);
+    gradient.addColorStop(0, '#eef6ff');
+    gradient.addColorStop(0.42, '#a9cdff');
+    gradient.addColorStop(0.58, '#243049');
+    gradient.addColorStop(1, '#0d1220');
+    envCtx.fillStyle = gradient;
+    envCtx.fillRect(0, 0, 64, 32);
+    envCtx.fillStyle = '#fff6e6';
+    envCtx.beginPath();
+    envCtx.arc(16, 10, 7, 0, Math.PI * 2);
+    envCtx.fill();
+    const envTexture = new THREE.CanvasTexture(envCanvas);
+    envTexture.mapping = THREE.EquirectangularReflectionMapping;
+    envTexture.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = envTexture;
+  }
 
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 1);
-    shape.bezierCurveTo(0.035, 0.23, 0.23, 0.035, 1, 0);
-    shape.bezierCurveTo(0.23, -0.035, 0.035, -0.23, 0, -1);
-    shape.bezierCurveTo(-0.035, -0.23, -0.23, -0.035, -1, 0);
-    shape.bezierCurveTo(-0.23, 0.035, -0.035, 0.23, 0, 1);
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 1);
+  shape.bezierCurveTo(0.035, 0.23, 0.23, 0.035, 1, 0);
+  shape.bezierCurveTo(0.23, -0.035, 0.035, -0.23, 0, -1);
+  shape.bezierCurveTo(-0.035, -0.23, -0.23, -0.035, -1, 0);
+  shape.bezierCurveTo(-0.23, 0.035, -0.035, 0.23, 0, 1);
 
-    const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.20,
-      bevelEnabled: true,
-      bevelThickness: 0.10,
-      bevelSize: 0.055,
-      bevelSegments: 4,
-      curveSegments: 32,
-      steps: 1
-    });
-    geometry.center();
-    geometry.scale(2.45, 2.45, 2.45);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.20,
+    bevelEnabled: true,
+    bevelThickness: 0.10,
+    bevelSize: 0.055,
+    bevelSegments: 4,
+    curveSegments: 32,
+    steps: 1
+  });
+  geometry.center();
+  geometry.scale(2.45, 2.45, 2.45);
 
-    const material = new THREE.MeshPhysicalMaterial({
-      color: 0xf0c078,
-      metalness: 0.96,
-      roughness: 0.12,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.9,
-      emissive: 0x2a1606,
-      emissiveIntensity: 0.15,
-      iridescence: 0.35,
-      iridescenceIOR: 1.6,
-      iridescenceThicknessRange: [120, 520]
-    });
+  const material = new THREE.MeshPhysicalMaterial({
+    color: 0xf0c078,
+    metalness: 0.96,
+    roughness: LITE ? 0.22 : 0.12,
+    clearcoat: LITE ? 0 : 0.65,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.9,
+    emissive: 0x2a1606,
+    emissiveIntensity: 0.15,
+    iridescence: LITE ? 0 : 0.35,
+    iridescenceIOR: 1.6,
+    iridescenceThicknessRange: [120, 520]
+  });
 
-    /* лёгкий тематический «подтон» золота + цвет внутреннего свечения,
-       чтобы металл не спорил с фоном и «рос» из него */
-    const TINTS = {
-      winter:    { base: 0xf5d49b, emit: 0x2a2a3a, eI: 0.14, metal: 0.90, env: 1.35 },  // золото в холодном свете
-      spring:    { base: 0xf6cfa8, emit: 0x3a2430, eI: 0.13, metal: 0.92, env: 1.50 },  // тёплое золото в розовом
-      summer:    { base: 0xf6cf86, emit: 0x2b2a12, eI: 0.17, metal: 0.96, env: 1.80 },  // солнце
-      autumn:    { base: 0xf2b678, emit: 0x3a1a08, eI: 0.16, metal: 0.96, env: 1.75 },  // багрянец
-      halloween: { base: 0xf0bd7e, emit: 0x33203f, eI: 0.12, metal: 0.93, env: 1.35 }   // золото в фиолетовом
-    };
-    /* праздник перекрывает подтон золота: звезда «переодевается» вместе с ивентом */
-    const HOLIDAY_TINTS = {
-      newyear:    { base: 0xf3cf94, emit: 0x1e3a28, eI: 0.13, metal: 0.90, env: 1.32 },
-      valentine:  { base: 0xf6c6a8, emit: 0x4a1528, eI: 0.16, metal: 0.93, env: 1.45 },
-      defender:   { base: 0xdfd3b4, emit: 0x2a3128, eI: 0.10, metal: 0.97, env: 1.30 },
-      women:      { base: 0xf3c9a8, emit: 0x3c1c3c, eI: 0.15, metal: 0.92, env: 1.48 },
-      april:      { base: 0xf6cd8a, emit: 0x3a2a10, eI: 0.16, metal: 0.94, env: 1.55 },
-      victory:    { base: 0xe9d6a4, emit: 0x2c2f22, eI: 0.11, metal: 0.96, env: 1.34 },
-      school:     { base: 0xf4d089, emit: 0x1e2c40, eI: 0.15, metal: 0.94, env: 1.52 },
-      halloween:  { base: 0xf0bd7e, emit: 0x33203f, eI: 0.12, metal: 0.93, env: 1.35 },
-      blackfriday:{ base: 0xeccf9a, emit: 0x2c1020, eI: 0.14, metal: 0.97, env: 1.60 }
-    };
-    const T = (HOLIDAY_TINTS[HOLIDAY] || TINTS[SEASON] || TINTS.winter);
-    material.color.setHex(T.base);
-    material.emissive.setHex(T.emit);
-    material.emissiveIntensity = T.eI;
-    material.metalness = T.metal;
-    material.envMapIntensity = T.env;
+  /* лёгкий тематический «подтон» золота + цвет внутреннего свечения,
+     чтобы металл не спорил с фоном и «рос» из него */
+  const TINTS = {
+    winter:    { base: 0xf5d49b, emit: 0x2a2a3a, eI: 0.14, metal: 0.90, env: 1.35 },  // золото в холодном свете
+    spring:    { base: 0xf6cfa8, emit: 0x3a2430, eI: 0.13, metal: 0.92, env: 1.50 },  // тёплое золото в розовом
+    summer:    { base: 0xf6cf86, emit: 0x2b2a12, eI: 0.17, metal: 0.96, env: 1.80 },  // солнце
+    autumn:    { base: 0xf2b678, emit: 0x3a1a08, eI: 0.16, metal: 0.96, env: 1.75 },  // багрянец
+    halloween: { base: 0xf0bd7e, emit: 0x33203f, eI: 0.12, metal: 0.93, env: 1.35 }   // золото в фиолетовом
+  };
+  /* праздник перекрывает подтон золота: звезда «переодевается» вместе с ивентом */
+  const HOLIDAY_TINTS = {
+    newyear:    { base: 0xf3cf94, emit: 0x1e3a28, eI: 0.13, metal: 0.90, env: 1.32 },
+    valentine:  { base: 0xf6c6a8, emit: 0x4a1528, eI: 0.16, metal: 0.93, env: 1.45 },
+    defender:   { base: 0xdfd3b4, emit: 0x2a3128, eI: 0.10, metal: 0.97, env: 1.30 },
+    women:      { base: 0xf3c9a8, emit: 0x3c1c3c, eI: 0.15, metal: 0.92, env: 1.48 },
+    april:      { base: 0xf6cd8a, emit: 0x3a2a10, eI: 0.16, metal: 0.94, env: 1.55 },
+    victory:    { base: 0xe9d6a4, emit: 0x2c2f22, eI: 0.11, metal: 0.96, env: 1.34 },
+    school:     { base: 0xf4d089, emit: 0x1e2c40, eI: 0.15, metal: 0.94, env: 1.52 },
+    halloween:  { base: 0xf0bd7e, emit: 0x33203f, eI: 0.12, metal: 0.93, env: 1.35 },
+    blackfriday:{ base: 0xeccf9a, emit: 0x2c1020, eI: 0.14, metal: 0.97, env: 1.60 }
+  };
+  const T = (HOLIDAY_TINTS[HOLIDAY] || TINTS[SEASON] || TINTS.winter);
+  material.color.setHex(T.base);
+  material.emissive.setHex(T.emit);
+  material.emissiveIntensity = T.eI;
+  material.metalness = T.metal;
+  material.envMapIntensity = T.env;
+  if (LITE) {
+    // Меньше зеркальности и больше опоры на точечные источники:
+    // так звезда читается даже с дешёвым окружением.
+    material.metalness = 0.76;
+    material.envMapIntensity = 1.05;
+  }
 
-    const star = new THREE.Mesh(geometry, material);
-    const baseX = -0.16;
-    const baseY = 0.44;
-    star.rotation.set(baseX, baseY, 0.06);
-    scene.add(star);
+  const star = new THREE.Mesh(geometry, material);
+  const baseX = -0.16;
+  const baseY = 0.44;
+  star.rotation.set(baseX, baseY, 0.06);
+  scene.add(star);
 
-    /* ---------- сезонный «ободок» по силуэту (френель) ----------
-       Тонкая цветная кромка в цвете сезона: звезда «подхватывает»
-       цвет фона по контуру и перестаёт читаться как чужой объект. */
-    const RIMS = {
-      winter:    0xbfd8ff,
-      spring:    0xffa8ca,
-      summer:    0x9fe4ff,
-      autumn:    0xffab5e,
-      halloween: 0xb27cff
-    };
-    const rimColor = RIMS[SEASON] || 0xffffff;
-    const fresnelMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor: { value: new THREE.Color(rimColor) },
-        uPower: { value: 2.4 },
-        uStrength: { value: 0.85 }
-      },
-      vertexShader: `
-        varying vec3 vN;
-        varying vec3 vV;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vN = normalize(normalMatrix * normal);
-          vV = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uColor;
-        uniform float uPower;
-        uniform float uStrength;
-        varying vec3 vN;
-        varying vec3 vV;
-        void main() {
-          float f = 1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
-          f = pow(f, uPower);
-          gl_FragColor = vec4(uColor * f * uStrength, f * uStrength);
-        }
-      `,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-    const fresnel = new THREE.Mesh(geometry, fresnelMat);
-    fresnel.scale.setScalar(1.006);
-    star.add(fresnel);
+  /* ---------- сезонный «ободок» по силуэту (френель) ----------
+     Тонкая цветная кромка в цвете сезона: звезда «подхватывает»
+     цвет фона по контуру и перестаёт читаться как чужой объект. */
+  const RIMS = {
+    winter:    0xbfd8ff,
+    spring:    0xffa8ca,
+    summer:    0x9fe4ff,
+    autumn:    0xffab5e,
+    halloween: 0xb27cff
+  };
+  const rimColor = RIMS[SEASON] || 0xffffff;
+  const fresnelMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(rimColor) },
+      uPower: { value: 2.4 },
+      uStrength: { value: 0.85 }
+    },
+    vertexShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal);
+        vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uPower;
+      uniform float uStrength;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        float f = 1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+        f = pow(f, uPower);
+        gl_FragColor = vec4(uColor * f * uStrength, f * uStrength);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const fresnel = new THREE.Mesh(geometry, fresnelMat);
+  fresnel.scale.setScalar(1.006);
+  star.add(fresnel);
 
-    const L = ENV.lights;
+  const L = ENV.lights;
 
-    const key = new THREE.PointLight(L.key, L.keyI, 40);
-    key.position.set(4.5, 5.5, 7.5);
-    scene.add(key);
+  const key = new THREE.PointLight(L.key, L.keyI * (LITE ? 1.2 : 1), 40);
+  key.position.set(4.5, 5.5, 7.5);
+  scene.add(key);
 
-    const softbox = new THREE.RectAreaLight(L.box1, L.box1I, 7, 7);
+  const softbox = LITE ? null : new THREE.RectAreaLight(L.box1, L.box1I, 7, 7);
+  if (softbox) {
     softbox.position.set(-2.4, 3.2, 6.5);
     softbox.lookAt(0, 0, 0);
     scene.add(softbox);
+  }
 
-    const softbox2 = new THREE.RectAreaLight(L.box2, L.box2I, 4, 8);
+  const softbox2 = LITE ? null : new THREE.RectAreaLight(L.box2, L.box2I, 4, 8);
+  if (softbox2) {
     softbox2.position.set(4.8, -1.5, 5.5);
     softbox2.lookAt(0, 0, 0);
     scene.add(softbox2);
+  }
 
-    const rim = new THREE.PointLight(L.rim, L.rimI, 40);
-    rim.position.set(-5, -3, 4);
-    scene.add(rim);
+  const rim = new THREE.PointLight(L.rim, L.rimI * (LITE ? 1.15 : 1), 40);
+  rim.position.set(-5, -3, 4);
+  scene.add(rim);
 
-    const rim2 = new THREE.PointLight(L.rim2, L.rim2I, 40);
-    rim2.position.set(5, -4, -2);
-    scene.add(rim2);
+  const rim2 = new THREE.PointLight(L.rim2, L.rim2I * (LITE ? 1.15 : 1), 40);
+  rim2.position.set(5, -4, -2);
+  scene.add(rim2);
 
-    const front = new THREE.PointLight(0xffffff, 15, 40);
-    front.position.set(0, 1.5, 6);
-    scene.add(front);
+  const front = new THREE.PointLight(0xffffff, LITE ? 24 : 15, 40);
+  front.position.set(0, 1.5, 6);
+  scene.add(front);
 
-    const fill = new THREE.PointLight(0xffffff, 10, 40);
-    fill.position.set(0, 3, -6);
-    scene.add(fill);
+  const fill = new THREE.PointLight(0xffffff, LITE ? 14 : 10, 40);
+  fill.position.set(0, 3, -6);
+  scene.add(fill);
 
-    renderer.toneMappingExposure = L.exp;
+  renderer.toneMappingExposure = L.exp;
 
-    /* ---------- снег, лежащий на звезде ---------- */
-    const snowGroup = new THREE.Group();
-    snowGroup.position.z = 0.26;
-    const snowGeo = new THREE.IcosahedronGeometry(1, 1);
-    const snowFlakes = [];
-    const SNOW_COLOR = 0xffffff;
+  /* ---------- снег, лежащий на звезде ---------- */
+  const snowGroup = new THREE.Group();
+  snowGroup.position.z = 0.26;
+  const snowGeo = new THREE.IcosahedronGeometry(1, 1);
+  const snowFlakes = [];
+  const SNOW_COLOR = 0xffffff;
 
-    function addSnowBlob(x, y, r, flat, base) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: SNOW_COLOR,
-        roughness: 0.95,
-        metalness: 0,
-        emissive: 0xdbe7ff,
-        emissiveIntensity: 0.12,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(snowGeo, mat);
-      mesh.position.set(x, y, (Math.random() - 0.5) * 0.05);
-      mesh.scale.set(r, r * flat, r * 0.8);
-      mesh.rotation.z = (Math.random() - 0.5) * 0.7;
-      mesh.userData.base = base;
-      mesh.userData.r = r;
-      mesh.userData.flat = flat;
-      snowGroup.add(mesh);
-      snowFlakes.push(mesh);
+  function addSnowBlob(x, y, r, flat, base) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: SNOW_COLOR,
+      roughness: 0.95,
+      metalness: 0,
+      emissive: 0xdbe7ff,
+      emissiveIntensity: 0.12,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(snowGeo, mat);
+    mesh.position.set(x, y, (Math.random() - 0.5) * 0.05);
+    mesh.scale.set(r, r * flat, r * 0.8);
+    mesh.rotation.z = (Math.random() - 0.5) * 0.7;
+    mesh.userData.base = base;
+    mesh.userData.r = r;
+    mesh.userData.flat = flat;
+    snowGroup.add(mesh);
+    snowFlakes.push(mesh);
+  }
+
+  // контур верхней части звезды (после масштаба) — по нему садится снег
+  const S = 2.45;
+  const topPoint = new THREE.Vector2(0, 1 * S);
+  const sidePoint = new THREE.Vector2(1 * S, 0);
+  const c1 = new THREE.Vector2(0.035 * S, 0.23 * S);
+  const c2 = new THREE.Vector2(0.23 * S, 0.035 * S);
+  function edgePoint(t) {
+    const mt = 1 - t;
+    return new THREE.Vector2(
+      mt * mt * mt * topPoint.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * sidePoint.x,
+      mt * mt * mt * topPoint.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * sidePoint.y
+    );
+  }
+
+  // снег садится ровно по силуэту верхней части звезды — ничего не висит в воздухе
+  const FACE_Z = 0.252;
+  function placeOnEdge(t, side, pull, size, flat, base, jitter) {
+    const p = edgePoint(t);
+    addSnowBlob(
+      side * p.x * pull + (Math.random() - 0.5) * jitter,
+      p.y + (Math.random() - 0.5) * jitter,
+      size,
+      flat,
+      base
+    );
+    const last = snowGroup.children[snowGroup.children.length - 1];
+    last.position.z = FACE_Z + Math.random() * 0.012;
+    return last;
+  }
+
+  // плотная кромка снега по обеим верхним граням
+  const edgeCount = LITE ? 18 : 30;
+  const innerCount = LITE ? 8 : 14;
+  const capCount = LITE ? 10 : 16;
+  const valleyCount = LITE ? 8 : 12;
+  const stripCount = LITE ? 10 : 18;
+  [-1, 1].forEach(side => {
+    for (let i = 0; i < edgeCount; i++) {
+      const t = 0.03 + Math.pow(Math.random(), 0.8) * 0.84;
+      const pull = 0.86 + Math.random() * 0.13;
+      placeOnEdge(t, side, pull, 0.075 + Math.random() * 0.075, 0.62, 0.92 + Math.random() * 0.08, 0.06);
     }
-
-    // контур верхней части звезды (после масштаба) — по нему садится снег
-    const S = 2.45;
-    const topPoint = new THREE.Vector2(0, 1 * S);
-    const sidePoint = new THREE.Vector2(1 * S, 0);
-    const c1 = new THREE.Vector2(0.035 * S, 0.23 * S);
-    const c2 = new THREE.Vector2(0.23 * S, 0.035 * S);
-    function edgePoint(t) {
-      const mt = 1 - t;
-      return new THREE.Vector2(
-        mt * mt * mt * topPoint.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * sidePoint.x,
-        mt * mt * mt * topPoint.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * sidePoint.y
-      );
+    // второй, чуть более рыхлый слой внутрь
+    for (let i = 0; i < innerCount; i++) {
+      const t = 0.06 + Math.pow(Math.random(), 0.7) * 0.72;
+      const pull = 0.58 + Math.random() * 0.22;
+      placeOnEdge(t, side, pull, 0.055 + Math.random() * 0.055, 0.55, 0.7 + Math.random() * 0.22, 0.05);
     }
+  });
 
-    // снег садится ровно по силуэту верхней части звезды — ничего не висит в воздухе
-    const FACE_Z = 0.252;
-    function placeOnEdge(t, side, pull, size, flat, base, jitter) {
-      const p = edgePoint(t);
-      addSnowBlob(
-        side * p.x * pull + (Math.random() - 0.5) * jitter,
-        p.y + (Math.random() - 0.5) * jitter,
-        size,
-        flat,
-        base
-      );
-      const last = snowGroup.children[snowGroup.children.length - 1];
-      last.position.z = FACE_Z + Math.random() * 0.012;
-      return last;
-    }
+  // шапка на самой вершине — сугроб
+  for (let i = 0; i < capCount; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const radius = Math.random() * 0.11;
+    addSnowBlob(
+      Math.cos(a) * radius,
+      1 * S - 0.07 - Math.random() * 0.09,
+      0.075 + Math.random() * 0.06,
+      0.58,
+      0.96 + Math.random() * 0.04
+    );
+    const last = snowGroup.children[snowGroup.children.length - 1];
+    last.position.z = FACE_Z + 0.008 + Math.random() * 0.012;
+  }
 
-    // плотная кромка снега по обеим верхним граням
+  // снег в ложбинке между верхними и боковыми лучами
+  for (let i = 0; i < valleyCount; i++) {
+    const t = 0.6 + Math.random() * 0.32;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    placeOnEdge(t, side, 0.78 + Math.random() * 0.18, 0.06 + Math.random() * 0.06, 0.58, 0.8 + Math.random() * 0.18, 0.05);
+  }
+
+  // полоса снега по обеим верхним граням (два слоя для объёма)
+  [0, 1].forEach(layer => {
     [-1, 1].forEach(side => {
-      for (let i = 0; i < 30; i++) {
-        const t = 0.03 + Math.pow(Math.random(), 0.8) * 0.84;
-        const pull = 0.86 + Math.random() * 0.13;
-        placeOnEdge(t, side, pull, 0.075 + Math.random() * 0.075, 0.62, 0.92 + Math.random() * 0.08, 0.06);
-      }
-      // второй, чуть более рыхлый слой внутрь
-      for (let i = 0; i < 14; i++) {
-        const t = 0.06 + Math.pow(Math.random(), 0.7) * 0.72;
-        const pull = 0.58 + Math.random() * 0.22;
-        placeOnEdge(t, side, pull, 0.055 + Math.random() * 0.055, 0.55, 0.7 + Math.random() * 0.22, 0.05);
+      for (let i = 0; i < stripCount; i++) {
+        const t = 0.03 + Math.random() * 0.78;
+        const p = edgePoint(t);
+        const thickness = 0.16 + (1 - t) * 0.16;
+        addSnowBlob(
+          side * p.x * 0.92 + (Math.random() - 0.5) * thickness * 0.3,
+          p.y * 0.98 + (Math.random() - 0.5) * thickness * 0.28,
+          0.065 + Math.random() * 0.06,
+          0.6,
+          0.94 + Math.random() * 0.06
+        );
+        const last = snowGroup.children[snowGroup.children.length - 1];
+        last.position.z = FACE_Z + 0.006 + (layer ? 0.018 : 0) + Math.random() * 0.01;
       }
     });
+  });
 
-    // шапка на самой вершине — сугроб
-    for (let i = 0; i < 16; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const radius = Math.random() * 0.11;
-      addSnowBlob(
-        Math.cos(a) * radius,
-        1 * S - 0.07 - Math.random() * 0.09,
-        0.075 + Math.random() * 0.06,
-        0.58,
-        0.96 + Math.random() * 0.04
+  /* ---------- сезонный декор вместо снега ----------
+     Зима  — снег лежит на звезде (как раньше).
+     Весна — снег тает: тот же снег, но светится розово-зелёным «инеем».
+     Лето  — снега нет, только золотое сияние.
+     Осень — снег заменён на «листья»: тёплые блобы у вершин. */
+  if (SEASON === 'summer' || SEASON === 'halloween') {
+    snowGroup.visible = false;            // летом и на хэллоуин на звезде чисто
+  } else if (SEASON === 'spring') {
+    // верхний «сугроб» превращаем в розовое облачко лепестков
+    snowGroup.children.forEach((mesh, i) => {
+      mesh.material.color.setHex(i % 3 === 0 ? 0xffb3d0 : 0xff9cc4);
+      mesh.material.emissive.setHex(0xff6ea6);
+      mesh.material.emissiveIntensity = 0.22;
+      mesh.material.roughness = 0.6;
+      mesh.scale.y *= 0.55;               // лепестки плоские
+      mesh.rotation.z += (Math.random() - 0.5) * 1.6;
+    });
+
+    // и рассыпаем ещё лепестки прямо по лицу звезды
+    const petalMat = new THREE.MeshStandardMaterial({
+      color: 0xffb6cf, roughness: 0.62, metalness: 0,
+      emissive: 0xff7fb0, emissiveIntensity: 0.10,
+      side: THREE.DoubleSide
+    });
+    for (let i = 0; i < 9; i++) {
+      const th = Math.random() * Math.PI * 2;
+      // граница 4-конечной звезды ≈ суперэллипс со степенью 0.46
+      const rmax = Math.pow(
+        Math.pow(Math.abs(Math.cos(th)), 0.46) + Math.pow(Math.abs(Math.sin(th)), 0.46),
+        -1 / 0.46
       );
-      const last = snowGroup.children[snowGroup.children.length - 1];
-      last.position.z = FACE_Z + 0.008 + Math.random() * 0.012;
+      const r = (0.18 + Math.random() * 0.5) * rmax * 2.45;
+      const petal = new THREE.Mesh(
+        new THREE.CircleGeometry(0.10 + Math.random() * 0.07, 14),
+        petalMat
+      );
+      petal.position.set(Math.cos(th) * r, Math.sin(th) * r, 0.50);
+      petal.scale.set(1, 0.62, 1);
+      petal.rotation.z = Math.random() * Math.PI;
+      star.add(petal);
     }
+  } else if (SEASON === 'autumn') {
+    snowGroup.children.forEach((mesh, i) => {
+      const warm = [0xffb257, 0xe2732f, 0xf3cf78, 0xc2502a];
+      mesh.material.color.setHex(warm[i % warm.length]);
+      mesh.material.emissive.setHex(0x7a2f10);
+      mesh.material.emissiveIntensity = 0.22;
+      mesh.material.roughness = 0.72;
+      mesh.scale.y *= 1.15;               // чуть более плоские «листики»
+    });
+  }
+  star.add(snowGroup);
+  if (NO_SNOW_HOLIDAYS.includes(HOLIDAY)) snowGroup.visible = false;
 
-    // снег в ложбинке между верхними и боковыми лучами
-    for (let i = 0; i < 12; i++) {
-      const t = 0.6 + Math.random() * 0.32;
-      const side = Math.random() < 0.5 ? -1 : 1;
-      placeOnEdge(t, side, 0.78 + Math.random() * 0.18, 0.06 + Math.random() * 0.06, 0.58, 0.8 + Math.random() * 0.18, 0.05);
-    }
+  /* ---------- летние 3D-очки на звезде ----------
+     Настоящая геометрия внутри сцены: крутится вместе со звездой,
+     получает тот же свет и отражения окружения. */
+  let shadesGroup = null;
+  if (SEASON === 'summer') {
+    shadesGroup = new THREE.Group();
+    // звёзда после масштабирования узкая в центре, поэтому очки маленькие
+    // и сидят точно на «лице» — не выходят за силуэт
+    // фронтальная плоскость звезды после экструзии и масштаба ≈ z 0.49,
+    // поэтому очки выносим чуть вперёд, иначе они тонут в объёме
+    shadesGroup.position.set(0, 0.18, 0.57);
+    shadesGroup.rotation.z = -0.07;
+    const EYE = 0.47;           // половина расстояния между линзами
+    const LENS_X = 0.40;
+    const LENS_Y = 0.295;
 
-    // полоса снега по обеим верхним граням (два слоя для объёма)
-    [0, 1].forEach(layer => {
-      [-1, 1].forEach(side => {
-        for (let i = 0; i < 18; i++) {
-          const t = 0.03 + Math.random() * 0.78;
-          const p = edgePoint(t);
-          const thickness = 0.16 + (1 - t) * 0.16;
-          addSnowBlob(
-            side * p.x * 0.92 + (Math.random() - 0.5) * thickness * 0.3,
-            p.y * 0.98 + (Math.random() - 0.5) * thickness * 0.28,
-            0.065 + Math.random() * 0.06,
-            0.6,
-            0.94 + Math.random() * 0.06
-          );
-          const last = snowGroup.children[snowGroup.children.length - 1];
-          last.position.z = FACE_Z + 0.006 + (layer ? 0.018 : 0) + Math.random() * 0.01;
-        }
-      });
+    const lensMat = new THREE.MeshPhysicalMaterial({
+      color: 0x10131f,
+      metalness: 0.45,
+      roughness: 0.06,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 3.2,
+      iridescence: 0.18,
+      iridescenceIOR: 1.4
+    });
+    const frameMat = new THREE.MeshPhysicalMaterial({
+      color: 0x14111c,
+      metalness: 0.9,
+      roughness: 0.18,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 2.0
+    });
+    // тонкая золотая окантовка — перекликается со звездой
+    const trimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe8c27a,
+      metalness: 1.0,
+      roughness: 0.16,
+      envMapIntensity: 2.2
     });
 
-    /* ---------- сезонный декор вместо снега ----------
-       Зима  — снег лежит на звезде (как раньше).
-       Весна — снег тает: тот же снег, но светится розово-зелёным «инеем».
-       Лето  — снега нет, только золотое сияние.
-       Осень — снег заменён на «листья»: тёплые блобы у вершин. */
-    if (SEASON === 'summer' || SEASON === 'halloween') {
-      snowGroup.visible = false;            // летом и на хэллоуин на звезде чисто
-    } else if (SEASON === 'spring') {
-      // верхний «сугроб» превращаем в розовое облачко лепестков
-      snowGroup.children.forEach((mesh, i) => {
-        mesh.material.color.setHex(i % 3 === 0 ? 0xffb3d0 : 0xff9cc4);
-        mesh.material.emissive.setHex(0xff6ea6);
-        mesh.material.emissiveIntensity = 0.22;
-        mesh.material.roughness = 0.6;
-        mesh.scale.y *= 0.55;               // лепестки плоские
-        mesh.rotation.z += (Math.random() - 0.5) * 1.6;
-      });
+    const lensGeo = new THREE.SphereGeometry(1, 40, 24);
+    const rimGeo = new THREE.TorusGeometry(1, 0.11, 12, 48);
+    const trimGeo = new THREE.TorusGeometry(1, 0.028, 8, 48);
+    const armGeo = new THREE.BoxGeometry(0.026, 0.036, 0.26);
+    const shineMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false
+    });
 
-      // и рассыпаем ещё лепестки прямо по лицу звезды
-      const petalMat = new THREE.MeshStandardMaterial({
-        color: 0xffb6cf, roughness: 0.62, metalness: 0,
-        emissive: 0xff7fb0, emissiveIntensity: 0.10,
-        side: THREE.DoubleSide
-      });
-      for (let i = 0; i < 9; i++) {
-        const th = Math.random() * Math.PI * 2;
-        // граница 4-конечной звезды ≈ суперэллипс со степенью 0.46
-        const rmax = Math.pow(
-          Math.pow(Math.abs(Math.cos(th)), 0.46) + Math.pow(Math.abs(Math.sin(th)), 0.46),
-          -1 / 0.46
-        );
-        const r = (0.18 + Math.random() * 0.5) * rmax * 2.45;
-        const petal = new THREE.Mesh(
-          new THREE.CircleGeometry(0.10 + Math.random() * 0.07, 14),
-          petalMat
-        );
-        petal.position.set(Math.cos(th) * r, Math.sin(th) * r, 0.50);
-        petal.scale.set(1, 0.62, 1);
-        petal.rotation.z = Math.random() * Math.PI;
-        star.add(petal);
-      }
-    } else if (SEASON === 'autumn') {
-      snowGroup.children.forEach((mesh, i) => {
-        const warm = [0xffb257, 0xe2732f, 0xf3cf78, 0xc2502a];
-        mesh.material.color.setHex(warm[i % warm.length]);
-        mesh.material.emissive.setHex(0x7a2f10);
-        mesh.material.emissiveIntensity = 0.22;
-        mesh.material.roughness = 0.72;
-        mesh.scale.y *= 1.15;               // чуть более плоские «листики»
-      });
+    [-1, 1].forEach(side => {
+      const cx = side * EYE;
+      const tilt = -side * 0.10;          // лёгкий «кошачий» наклон
+
+      // линза — слегка выпуклая, почти плоская
+      const lens = new THREE.Mesh(lensGeo, lensMat);
+      lens.position.set(cx, 0, 0);
+      lens.scale.set(LENS_X, LENS_Y, 0.045);
+      lens.rotation.z = tilt;
+      shadesGroup.add(lens);
+
+      // оправа
+      const rim = new THREE.Mesh(rimGeo, frameMat);
+      rim.position.set(cx, 0, 0.010);
+      rim.scale.set(LENS_X * 1.03, LENS_Y * 1.03, 1);
+      rim.rotation.z = tilt;
+      shadesGroup.add(rim);
+
+      // золотая окантовка по внешнему краю
+      const trim = new THREE.Mesh(trimGeo, trimMat);
+      trim.position.set(cx, 0, 0.040);
+      trim.scale.set(LENS_X * 1.03, LENS_Y * 1.03, 1);
+      trim.rotation.z = tilt;
+      shadesGroup.add(trim);
+
+      // дужка — уходит назад и вбок
+      const arm = new THREE.Mesh(armGeo, frameMat);
+      arm.position.set(side * (EYE + LENS_X + 0.06), 0.03, -0.10);
+      arm.rotation.y = side * 0.46;
+      arm.rotation.z = tilt;
+      shadesGroup.add(arm);
+
+      // блик на линзе
+      const shine = new THREE.Mesh(new THREE.PlaneGeometry(LENS_X * 1.15, 0.026), shineMat);
+      shine.position.set(cx - side * 0.03, LENS_Y * 0.46, 0.052);
+      shine.rotation.z = 0.55 + tilt;
+      shadesGroup.add(shine);
+    });
+
+    // перемычка между линзами
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(EYE * 2 - LENS_X * 2 + 0.04, 0.028, 0.03), frameMat);
+    bridge.position.set(0, 0.02, 0.012);
+    shadesGroup.add(bridge);
+
+    star.add(shadesGroup);
+    const hero = host.closest('.hero-star');
+    if (hero) hero.classList.add('has-3d-shades');   // 2D-подмену отключаем
+  }
+
+  /* ---------- новогодняя шапка Деда Мороза (3D) ---------- */
+  if (HOLIDAY === 'newyear') {
+    const hat = new THREE.Group();
+    hat.position.set(0.02, 2.02, 0.10);
+    hat.rotation.z = -0.06;   // лёгкий кокетливый наклон, но ровно
+    hat.rotation.x = 0.13;    // компенсируем наклон звезды к камере
+    hat.scale.setScalar(1.05);
+
+    const woolMat = new THREE.MeshStandardMaterial({
+      color: 0xfff7ee, roughness: 0.95, metalness: 0.0,
+      emissive: 0xffd9c0, emissiveIntensity: 0.10
+    });
+    const furMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfff9f2, roughness: 0.88, metalness: 0.0,
+      sheen: 0.8, sheenColor: 0xffffff, sheenRoughness: 0.7,
+      emissive: 0xffe2cc, emissiveIntensity: 0.12
+    });
+    const redMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc22734, roughness: 0.58, metalness: 0.05,
+      clearcoat: 0.45, clearcoatRoughness: 0.35,
+      sheen: 1, sheenColor: 0xff7b82, sheenRoughness: 0.5,
+      emissive: 0x3a0508, emissiveIntensity: 0.20,
+      envMapIntensity: 1.6, side: THREE.DoubleSide
+    });
+    const goldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6c47e, metalness: 1.0, roughness: 0.19, envMapIntensity: 2.4
+    });
+
+    /* Колпак — один непрерывный конус с мягким загибом макушки.
+       Никаких швов между «трубой» и кончиком, поэтому шапка не выглядит кривой. */
+    const H = 0.82;
+    const R0 = 0.575;
+    const bendX = (t) => 0.30 * Math.pow(t, 2.4);    // мягкий загиб вправо
+    const bendZ = (t) => -0.05 * Math.sin(t * Math.PI);
+
+    const profile = [];
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28;
+      profile.push(new THREE.Vector2(R0 * Math.pow(1 - t, 0.80) + 0.022, t * H));
     }
-    star.add(snowGroup);
-    if (NO_SNOW_HOLIDAYS.includes(HOLIDAY)) snowGroup.visible = false;
+    const capGeo = new THREE.LatheGeometry(profile, 64);
+    const capPos = capGeo.attributes.position;
+    for (let i = 0; i < capPos.count; i++) {
+      const t = Math.min(1, Math.max(0, capPos.getY(i) / H));
+      capPos.setX(i, capPos.getX(i) + bendX(t));
+      capPos.setZ(i, capPos.getZ(i) + bendZ(t));
+    }
+    capGeo.computeVertexNormals();
+    const cap = new THREE.Mesh(capGeo, redMat);
+    cap.position.y = 0.02;
+    hat.add(cap);
 
-    /* ---------- летние 3D-очки на звезде ----------
-       Настоящая геометрия внутри сцены: крутится вместе со звездой,
-       получает тот же свет и отражения окружения. */
-    let shadesGroup = null;
-    if (SEASON === 'summer') {
-      shadesGroup = new THREE.Group();
-      // звёзда после масштабирования узкая в центре, поэтому очки маленькие
-      // и сидят точно на «лице» — не выходят за силуэт
-      // фронтальная плоскость звезды после экструзии и масштаба ≈ z 0.49,
-      // поэтому очки выносим чуть вперёд, иначе они тонут в объёме
-      shadesGroup.position.set(0, 0.18, 0.57);
-      shadesGroup.rotation.z = -0.07;
-      const EYE = 0.47;           // половина расстояния между линзами
-      const LENS_X = 0.40;
-      const LENS_Y = 0.295;
+    /* Пушистый отворот: тор + мелкие «кудри» по кругу */
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.565, 0.145, 20, 64), furMat);
+    brim.rotation.x = Math.PI / 2;
+    brim.scale.set(1, 0.84, 1);
+    hat.add(brim);
 
-      const lensMat = new THREE.MeshPhysicalMaterial({
-        color: 0x10131f,
-        metalness: 0.45,
-        roughness: 0.06,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        envMapIntensity: 3.2,
-        iridescence: 0.18,
-        iridescenceIOR: 1.4
-      });
-      const frameMat = new THREE.MeshPhysicalMaterial({
-        color: 0x14111c,
-        metalness: 0.9,
-        roughness: 0.18,
-        clearcoat: 1,
-        clearcoatRoughness: 0.06,
-        envMapIntensity: 2.0
-      });
-      // тонкая золотая окантовка — перекликается со звездой
-      const trimMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe8c27a,
-        metalness: 1.0,
-        roughness: 0.16,
-        envMapIntensity: 2.2
-      });
-
-      const lensGeo = new THREE.SphereGeometry(1, 40, 24);
-      const rimGeo = new THREE.TorusGeometry(1, 0.11, 12, 48);
-      const trimGeo = new THREE.TorusGeometry(1, 0.028, 8, 48);
-      const armGeo = new THREE.BoxGeometry(0.026, 0.036, 0.26);
-      const shineMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false
-      });
-
-      [-1, 1].forEach(side => {
-        const cx = side * EYE;
-        const tilt = -side * 0.10;          // лёгкий «кошачий» наклон
-
-        // линза — слегка выпуклая, почти плоская
-        const lens = new THREE.Mesh(lensGeo, lensMat);
-        lens.position.set(cx, 0, 0);
-        lens.scale.set(LENS_X, LENS_Y, 0.045);
-        lens.rotation.z = tilt;
-        shadesGroup.add(lens);
-
-        // оправа
-        const rim = new THREE.Mesh(rimGeo, frameMat);
-        rim.position.set(cx, 0, 0.010);
-        rim.scale.set(LENS_X * 1.03, LENS_Y * 1.03, 1);
-        rim.rotation.z = tilt;
-        shadesGroup.add(rim);
-
-        // золотая окантовка по внешнему краю
-        const trim = new THREE.Mesh(trimGeo, trimMat);
-        trim.position.set(cx, 0, 0.040);
-        trim.scale.set(LENS_X * 1.03, LENS_Y * 1.03, 1);
-        trim.rotation.z = tilt;
-        shadesGroup.add(trim);
-
-        // дужка — уходит назад и вбок
-        const arm = new THREE.Mesh(armGeo, frameMat);
-        arm.position.set(side * (EYE + LENS_X + 0.06), 0.03, -0.10);
-        arm.rotation.y = side * 0.46;
-        arm.rotation.z = tilt;
-        shadesGroup.add(arm);
-
-        // блик на линзе
-        const shine = new THREE.Mesh(new THREE.PlaneGeometry(LENS_X * 1.15, 0.026), shineMat);
-        shine.position.set(cx - side * 0.03, LENS_Y * 0.46, 0.052);
-        shine.rotation.z = 0.55 + tilt;
-        shadesGroup.add(shine);
-      });
-
-      // перемычка между линзами
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(EYE * 2 - LENS_X * 2 + 0.04, 0.028, 0.03), frameMat);
-      bridge.position.set(0, 0.02, 0.012);
-      shadesGroup.add(bridge);
-
-      star.add(shadesGroup);
-      const hero = host.closest('.hero-star');
-      if (hero) hero.classList.add('has-3d-shades');   // 2D-подмену отключаем
+    const curlGeo = new THREE.IcosahedronGeometry(1, 1);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const curl = new THREE.Mesh(curlGeo, furMat);
+      const r = 0.565 + (Math.random() - 0.5) * 0.02;
+      curl.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 0.07, Math.sin(a) * r * 0.84);
+      const s = 0.082 + Math.random() * 0.038;
+      curl.scale.set(s, s * 0.86, s);
+      hat.add(curl);
     }
 
-    /* ---------- новогодняя шапка Деда Мороза (3D) ---------- */
-    if (HOLIDAY === 'newyear') {
-      const hat = new THREE.Group();
-      hat.position.set(0.02, 2.02, 0.10);
-      hat.rotation.z = -0.06;   // лёгкий кокетливый наклон, но ровно
-      hat.rotation.x = 0.13;    // компенсируем наклон звезды к камере
-      hat.scale.setScalar(1.05);
+    /* Тонкая золотая окантовка по нижнему краю отворота */
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.565, 0.016, 8, 64), goldMat);
+    trim.rotation.x = Math.PI / 2;
+    trim.position.y = -0.118;
+    trim.scale.set(1, 0.84, 1);
+    hat.add(trim);
 
-      const woolMat = new THREE.MeshStandardMaterial({
-        color: 0xfff7ee, roughness: 0.95, metalness: 0.0,
-        emissive: 0xffd9c0, emissiveIntensity: 0.10
-      });
-      const furMat = new THREE.MeshPhysicalMaterial({
-        color: 0xfff9f2, roughness: 0.88, metalness: 0.0,
-        sheen: 0.8, sheenColor: 0xffffff, sheenRoughness: 0.7,
-        emissive: 0xffe2cc, emissiveIntensity: 0.12
-      });
-      const redMat = new THREE.MeshPhysicalMaterial({
-        color: 0xc22734, roughness: 0.58, metalness: 0.05,
-        clearcoat: 0.45, clearcoatRoughness: 0.35,
-        sheen: 1, sheenColor: 0xff7b82, sheenRoughness: 0.5,
-        emissive: 0x3a0508, emissiveIntensity: 0.20,
-        envMapIntensity: 1.6, side: THREE.DoubleSide
-      });
-      const goldMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe6c47e, metalness: 1.0, roughness: 0.19, envMapIntensity: 2.4
-      });
+    /* Помпон точно на конце загнутого колпака */
+    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.155, 3), woolMat);
+    pom.position.set(bendX(1) + 0.01, H + 0.01, bendZ(1));
+    pom.scale.set(1, 0.98, 0.96);
+    hat.add(pom);
 
-      /* Колпак — один непрерывный конус с мягким загибом макушки.
-         Никаких швов между «трубой» и кончиком, поэтому шапка не выглядит кривой. */
-      const H = 0.82;
-      const R0 = 0.575;
-      const bendX = (t) => 0.30 * Math.pow(t, 2.4);    // мягкий загиб вправо
-      const bendZ = (t) => -0.05 * Math.sin(t * Math.PI);
+    star.add(hat);
+    const heroEl = host.closest('.hero-star');
+    if (heroEl) heroEl.classList.add('has-3d-santa');
+  }
 
-      const profile = [];
-      for (let i = 0; i <= 28; i++) {
-        const t = i / 28;
-        profile.push(new THREE.Vector2(R0 * Math.pow(1 - t, 0.80) + 0.022, t * H));
-      }
-      const capGeo = new THREE.LatheGeometry(profile, 64);
-      const capPos = capGeo.attributes.position;
-      for (let i = 0; i < capPos.count; i++) {
-        const t = Math.min(1, Math.max(0, capPos.getY(i) / H));
-        capPos.setX(i, capPos.getX(i) + bendX(t));
-        capPos.setZ(i, capPos.getZ(i) + bendZ(t));
-      }
-      capGeo.computeVertexNormals();
-      const cap = new THREE.Mesh(capGeo, redMat);
-      cap.position.y = 0.02;
-      hat.add(cap);
+  renderer.render(scene, camera);
+  host.classList.add('is-live');
 
-      /* Пушистый отворот: тор + мелкие «кудри» по кругу */
-      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.565, 0.145, 20, 64), furMat);
-      brim.rotation.x = Math.PI / 2;
-      brim.scale.set(1, 0.84, 1);
-      hat.add(brim);
-
-      const curlGeo = new THREE.IcosahedronGeometry(1, 1);
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2;
-        const curl = new THREE.Mesh(curlGeo, furMat);
-        const r = 0.565 + (Math.random() - 0.5) * 0.02;
-        curl.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 0.07, Math.sin(a) * r * 0.84);
-        const s = 0.082 + Math.random() * 0.038;
-        curl.scale.set(s, s * 0.86, s);
-        hat.add(curl);
-      }
-
-      /* Тонкая золотая окантовка по нижнему краю отворота */
-      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.565, 0.016, 8, 64), goldMat);
-      trim.rotation.x = Math.PI / 2;
-      trim.position.y = -0.118;
-      trim.scale.set(1, 0.84, 1);
-      hat.add(trim);
-
-      /* Помпон точно на конце загнутого колпака */
-      const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.155, 3), woolMat);
-      pom.position.set(bendX(1) + 0.01, H + 0.01, bendZ(1));
-      pom.scale.set(1, 0.98, 0.96);
-      hat.add(pom);
-
-      star.add(hat);
-      const heroEl = host.closest('.hero-star');
-      if (heroEl) heroEl.classList.add('has-3d-santa');
-    }
-
+  const screenEl = host.closest('.screen');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    snowFlakes.forEach(flake => {
+      flake.material.opacity = flake.userData.base || 1;
+    });
     renderer.render(scene, camera);
-    host.classList.add('is-live');
+    return;
+  }
 
-    const screenEl = host.closest('.screen');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      snowFlakes.forEach(flake => {
-        flake.material.opacity = flake.userData.base || 1;
-      });
-      renderer.render(scene, camera);
-      return;
-    }
+  let targetX = 0, targetY = 0, pointerX = 0, pointerY = 0;
+  screenEl.addEventListener('pointermove', (event) => {
+    const rect = screenEl.getBoundingClientRect();
+    targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.22;
+    targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.14;
+  });
+  screenEl.addEventListener('pointerleave', () => {
+    targetX = 0;
+    targetY = 0;
+  });
 
-    let targetX = 0, targetY = 0, pointerX = 0, pointerY = 0;
-    screenEl.addEventListener('pointermove', (event) => {
-      const rect = screenEl.getBoundingClientRect();
-      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.22;
-      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.14;
-    });
-    screenEl.addEventListener('pointerleave', () => {
+  const gyro = { active: false, beta0: null, gamma0: null, targetX: 0, targetY: 0, x: 0, y: 0 };
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function onOrientation(event) {
+    if (event.beta == null || event.gamma == null) return;
+    if (gyro.beta0 === null) {
+      gyro.beta0 = event.beta;
+      gyro.gamma0 = event.gamma;
       targetX = 0;
       targetY = 0;
+    }
+    gyro.targetX = clamp((event.gamma - gyro.gamma0) / 35, -1, 1) * 0.18;
+    gyro.targetY = clamp((event.beta - gyro.beta0) / 45, -1, 1) * 0.10;
+    gyro.active = true;
+  }
+
+  async function enableGyro() {
+    if (!('DeviceOrientationEvent' in window)) return false;
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const result = await DeviceOrientationEvent.requestPermission();
+        if (result !== 'granted') return false;
+      }
+      window.addEventListener('deviceorientation', onOrientation, true);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function addGyroPill() {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'gyro-pill';
+    pill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(32 12 12)"/><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(-32 12 12)"/></svg><span>Включить гироскоп</span>';
+    const label = pill.querySelector('span');
+    pill.addEventListener('click', async () => {
+      pill.disabled = true;
+      const ok = await enableGyro();
+      if (ok) {
+        pill.classList.add('is-on');
+        label.textContent = 'Гироскоп включён';
+        setTimeout(() => pill.classList.remove('is-visible'), 1600);
+      } else {
+        label.textContent = 'Гироскоп недоступен';
+        setTimeout(() => pill.classList.remove('is-visible'), 2200);
+      }
+    });
+    screenEl.appendChild(pill);
+    requestAnimationFrame(() => pill.classList.add('is-visible'));
+  }
+
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  if (isTouch && 'DeviceOrientationEvent' in window) addGyroPill();
+
+  let start = 0;
+  let snowAmount = 0;
+  let lastFrameAt = 0;
+  // На мобильных ограничиваем анимацию ~30 fps: плавности хватает,
+  // а нагрузка на GPU и нагрев заметно ниже.
+  const minFrameStep = isMobile ? 1000 / 32 : 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden || contextLost) return;
+    if (minFrameStep && t - lastFrameAt < minFrameStep) return;
+    lastFrameAt = t;
+    if (!start) start = t;
+    const time = t - start;
+    pointerX += (targetX - pointerX) * 0.06;
+    pointerY += (targetY - pointerY) * 0.06;
+    gyro.x += (gyro.targetX - gyro.x) * 0.07;
+    gyro.y += (gyro.targetY - gyro.y) * 0.07;
+    const tiltX = gyro.active ? gyro.x : pointerX;
+    const tiltY = gyro.active ? gyro.y : pointerY;
+    star.rotation.y = baseY + Math.sin(time * 0.00028) * 0.06 + tiltX;
+    star.rotation.x = baseX + Math.cos(time * 0.00022) * 0.025 + tiltY;
+
+    // снег накапливается плавно за первые ~4 секунды
+    const targetSnow = 1;
+    snowAmount += (targetSnow - snowAmount) * 0.008;
+    snowFlakes.forEach((flake, index) => {
+      const grow = Math.min(1, Math.max(0, snowAmount - index * 0.0016));
+      const base = flake.userData.base || 1;
+      const flat = flake.userData.flat || 0.7;
+      flake.material.opacity = grow * base;
+      flake.scale.y = flake.userData.r * flat * (0.35 + 0.65 * grow);
     });
 
-    const gyro = { active: false, beta0: null, gamma0: null, targetX: 0, targetY: 0, x: 0, y: 0 };
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-    function onOrientation(event) {
-      if (event.beta == null || event.gamma == null) return;
-      if (gyro.beta0 === null) {
-        gyro.beta0 = event.beta;
-        gyro.gamma0 = event.gamma;
-        targetX = 0;
-        targetY = 0;
-      }
-      gyro.targetX = clamp((event.gamma - gyro.gamma0) / 35, -1, 1) * 0.18;
-      gyro.targetY = clamp((event.beta - gyro.beta0) / 45, -1, 1) * 0.10;
-      gyro.active = true;
-    }
-
-    async function enableGyro() {
-      if (!('DeviceOrientationEvent' in window)) return false;
-      try {
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          const result = await DeviceOrientationEvent.requestPermission();
-          if (result !== 'granted') return false;
-        }
-        window.addEventListener('deviceorientation', onOrientation, true);
-        return true;
-      } catch (error) {
-        return false;
-      }
-    }
-
-    function addGyroPill() {
-      const pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = 'gyro-pill';
-      pill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(32 12 12)"/><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(-32 12 12)"/></svg><span>Включить гироскоп</span>';
-      const label = pill.querySelector('span');
-      pill.addEventListener('click', async () => {
-        pill.disabled = true;
-        const ok = await enableGyro();
-        if (ok) {
-          pill.classList.add('is-on');
-          label.textContent = 'Гироскоп включён';
-          setTimeout(() => pill.classList.remove('is-visible'), 1600);
-        } else {
-          label.textContent = 'Гироскоп недоступен';
-          setTimeout(() => pill.classList.remove('is-visible'), 2200);
-        }
-      });
-      screenEl.appendChild(pill);
-      requestAnimationFrame(() => pill.classList.add('is-visible'));
-    }
-
-    const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-    if (isTouch && 'DeviceOrientationEvent' in window) addGyroPill();
-
-    let start = 0;
-    let snowAmount = 0;
-    let lastFrameAt = 0;
-    // На мобильных ограничиваем анимацию ~30 fps: плавности хватает,
-    // а нагрузка на GPU и нагрев заметно ниже.
-    const minFrameStep = isMobile ? 1000 / 32 : 0;
-    function frame(t) {
-      requestAnimationFrame(frame);
-      if (document.hidden || contextLost) return;
-      if (minFrameStep && t - lastFrameAt < minFrameStep) return;
-      lastFrameAt = t;
-      if (!start) start = t;
-      const time = t - start;
-      pointerX += (targetX - pointerX) * 0.06;
-      pointerY += (targetY - pointerY) * 0.06;
-      gyro.x += (gyro.targetX - gyro.x) * 0.07;
-      gyro.y += (gyro.targetY - gyro.y) * 0.07;
-      const tiltX = gyro.active ? gyro.x : pointerX;
-      const tiltY = gyro.active ? gyro.y : pointerY;
-      star.rotation.y = baseY + Math.sin(time * 0.00028) * 0.06 + tiltX;
-      star.rotation.x = baseX + Math.cos(time * 0.00022) * 0.025 + tiltY;
-
-      // снег накапливается плавно за первые ~4 секунды
-      const targetSnow = 1;
-      snowAmount += (targetSnow - snowAmount) * 0.008;
-      snowFlakes.forEach((flake, index) => {
-        const grow = Math.min(1, Math.max(0, snowAmount - index * 0.0016));
-        const base = flake.userData.base || 1;
-        const flat = flake.userData.flat || 0.7;
-        flake.material.opacity = grow * base;
-        flake.scale.y = flake.userData.r * flat * (0.35 + 0.65 * grow);
-      });
-
-      renderer.render(scene, camera);
-    }
-    requestAnimationFrame(frame);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
   } catch (error) {
     // Никогда не оставляем чёрный экран: убираем canvas и показываем CSS-звезду.
-    host.classList.remove('is-live');
-    const badCanvas = host.querySelector('.star-canvas');
-    if (badCanvas) badCanvas.remove();
+    const host = document.querySelector('.screen--home .star-art');
+    if (host) {
+      host.classList.remove('is-live');
+      const badCanvas = host.querySelector('.star-canvas');
+      if (badCanvas) badCanvas.remove();
+    }
     console.warn('3D star fallback:', error);
   }
-}
-</script>
+}</script>
 
 <script>
 /* ============================================================
