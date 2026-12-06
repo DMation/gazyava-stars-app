@@ -1,0 +1,8 @@
+{
+  "algorithm": "sha256",
+  "salt": "gazyava-stars",
+  "codes": {
+    "75f77844cd4011febdcf37f76392c4b5bebcf9b1e2f5031185fc20ed6ce1c06e": 10,
+    "0d949d661e896fb24ae3ae0a0fb4b8754090518ec7ce66d6f4439fcaf69ff364": 5
+  }
+}

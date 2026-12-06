@@ -1,0 +1,57 @@
+{
+  "updatedAt": "2026-12-06T12:00:00Z",
+  "currency": "RUB",
+  "minStars": 75,
+  "maxStars": 10000,
+  "defaultStars": 200,
+  "quickPicks": [
+    75,
+    100,
+    200,
+    300,
+    500
+  ],
+  "discount": {
+    "active": true,
+    "percent": 10,
+    "label": "Скидка 10%",
+    "until": "2027-01-15"
+  },
+  "tiers": [
+    {
+      "from": 75,
+      "to": 99,
+      "rate": 1.4
+    },
+    {
+      "from": 100,
+      "to": 199,
+      "rate": 1.39
+    },
+    {
+      "from": 200,
+      "to": 299,
+      "rate": 1.37
+    },
+    {
+      "from": 300,
+      "to": 399,
+      "rate": 1.36
+    },
+    {
+      "from": 400,
+      "to": 499,
+      "rate": 1.35
+    },
+    {
+      "from": 500,
+      "to": 999,
+      "rate": 1.35
+    },
+    {
+      "from": 1000,
+      "to": 10000,
+      "rate": 1.35
+    }
+  ]
+}
