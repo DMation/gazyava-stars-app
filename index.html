@@ -2748,6 +2748,7 @@
 
 </style>
 
+<link rel="modulepreload" href="./vendor/three.module.js">
 </head>
 <body>
 <svg class="svg-defs" aria-hidden="true" focusable="false">
@@ -8691,6 +8692,7 @@ function startStar(THREE, RectAreaLightUniformsLib) {
   canvas.addEventListener('webglcontextrestored', () => {
     if (abandoned) return;
     contextLost = false;
+    shown = true;
     try {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(size, size, false);
@@ -9377,8 +9379,27 @@ function startStar(THREE, RectAreaLightUniformsLib) {
     if (heroEl) heroEl.classList.add('has-3d-santa');
   }
 
-  renderer.render(scene, camera);
-  host.classList.add('is-live');
+  // Прогреваем шейдеры до показа canvas. На iOS Safari это в основном
+  // синхронная работа, поэтому прячем её за сплэшем/CSS-звездой.
+  let shown = false;
+  const reveal = () => {
+    if (shown) return;
+    shown = true;
+    try {
+      renderer.render(scene, camera);
+      host.classList.add('is-live');
+    } catch (error) {
+      host.classList.remove('is-live');
+    }
+  };
+  const compileTimeout = new Promise(resolve => setTimeout(resolve, isMobile ? 3000 : 1500));
+  let compile = Promise.resolve();
+  if (typeof renderer.compileAsync === 'function') {
+    try {
+      compile = renderer.compileAsync(scene, camera).catch(() => {});
+    } catch (error) {}
+  }
+  Promise.race([compile, compileTimeout]).then(reveal);
 
   const screenEl = host.closest('.screen');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9386,7 +9407,7 @@ function startStar(THREE, RectAreaLightUniformsLib) {
     snowFlakes.forEach(flake => {
       flake.material.opacity = flake.userData.base || 1;
     });
-    renderer.render(scene, camera);
+    reveal();
     return;
   }
 
@@ -9464,7 +9485,7 @@ function startStar(THREE, RectAreaLightUniformsLib) {
   const minFrameStep = isMobile ? 1000 / 32 : 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    if (document.hidden || contextLost) return;
+    if (!shown || document.hidden || contextLost) return;
     if (minFrameStep && t - lastFrameAt < minFrameStep) return;
     lastFrameAt = t;
     if (!start) start = t;
