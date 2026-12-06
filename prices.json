@@ -12,10 +12,10 @@
     500
   ],
   "discount": {
-    "active": true,
-    "percent": 10,
-    "label": "Скидка 10%",
-    "until": "2027-01-15"
+    "active": false,
+    "percent": 0,
+    "label": "",
+    "until": ""
   },
   "tiers": [
     {

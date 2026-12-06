@@ -2989,7 +2989,7 @@
             <div class="glass console">
               <div class="console-top">
                 <span class="overline">Количество звёзд</span>
-                <span class="badge">
+                <span class="badge" id="home-badge">
                   <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 8.5 2M4 2h4v4"/></svg>
                   выгодно <span id="home-discount">−19%</span>
                 </span>
@@ -7199,7 +7199,7 @@
     maxStars: 10000,
     defaultStars: 200,
     quickPicks: [75, 100, 200, 300, 500],
-    discount: { active: true, percent: 10, label: 'Скидка 10%', until: '2027-01-15' },
+    discount: { active: false, percent: 0, label: '', until: '' },
     tiers: [
       { from: 75, to: 99, rate: 1.4 },
       { from: 100, to: 199, rate: 1.39 },
@@ -7708,6 +7708,8 @@
     set('home-stars', fmt(t.count));
     set('home-price', rub(t.total));
     set('home-price-old', t.discountAmount > 0 ? rub(t.base) : '');
+    const homeBadge = $('#home-badge');
+    if (homeBadge) homeBadge.style.display = t.discountAmount > 0 ? '' : 'none';
     set('home-per', perLabel(t.per));
     set('home-cta-price', rub(t.total));
     set('home-discount', '−' + t.totalPercent + '%');
