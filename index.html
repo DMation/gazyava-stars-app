@@ -7688,7 +7688,7 @@
     const discountRow = $('#custom-discount-row');
     if (discountRow) discountRow.style.display = t.discountAmount > 0 ? 'flex' : 'none';
     const saveRow = $('#custom-save-row');
-    if (saveRow) saveRow.style.display = t.saving > 0 ? 'flex' : 'none';
+    if (saveRow) saveRow.style.display = (t.discountAmount > 0 && t.saving > 0) ? 'flex' : 'none';
   }
 
   function renderHome(animate) {
