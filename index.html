@@ -149,7 +149,7 @@
     pointer-events:none;
   }
   .grain{
-    position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.055;mix-blend-mode:multiply;
+    position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.055;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
   }
 
@@ -166,11 +166,9 @@
     display:inline-flex;align-items:center;gap:8px;
     height:34px;padding:0 14px;border-radius:999px;
     font-size:10.5px;font-weight:550;letter-spacing:.08em;text-transform:uppercase;color:#6c625b;
-    background:rgba(255,255,255,.44);
+    background:rgba(250,248,244,.95);
     border:1px solid rgba(255,255,255,.72);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 24px rgba(72,58,47,.06);
-    backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);
   }
   .stage-tag i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(var(--gold-rgb),.18)}
 
@@ -288,22 +286,20 @@
   }
   .star-art{
     position:relative;z-index:3;width:340px;height:340px;
-    filter:drop-shadow(0 32px 40px rgba(102,73,28,.32));
     animation:float 10s ease-in-out infinite;
     transform-origin:50% 50%;
   }
   .star-art .star-img{display:block;width:100%;height:100%;background:var(--star-art) center/contain no-repeat;pointer-events:none}
-  .star-canvas{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;opacity:0;transition:opacity .7s ease}
+  .star-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;visibility:hidden;background:transparent;transition:opacity .7s ease}
   .star-art.is-live .star-img{opacity:0;transition:opacity .5s ease}
-  .star-art.is-live .star-canvas{display:block;opacity:1}
+  .star-art.is-live .star-canvas{visibility:visible;opacity:1}
   .star-art.is-live::after{display:none}
   .gyro-pill{
     position:absolute;z-index:6;left:50%;top:78px;
     display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:999px;
     border:1px solid rgba(255,255,255,.82);
-    background:linear-gradient(148deg,rgba(255,255,255,.78),rgba(255,255,255,.46));
+    background:linear-gradient(148deg,rgba(253,251,247,.96),rgba(244,240,234,.92));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px rgba(69,55,44,.09);
-    -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
     color:#5c5149;font-size:10.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
     cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;
     transform:translate(-50%,-8px);
@@ -319,8 +315,7 @@
     mask:var(--star-art) center/contain no-repeat;
     background:
       radial-gradient(42% 38% at 50% 47%, rgba(255,255,250,.72), rgba(255,231,182,.16) 55%, transparent 74%),
-      linear-gradient(118deg, rgba(255,175,215,.30) 6%, transparent 30%, transparent 64%, rgba(160,210,255,.34) 92%);
-    mix-blend-mode:screen;opacity:.8;
+      linear-gradient(118deg, rgba(255,175,215,.30) 6%, transparent 30%, transparent 64%, rgba(160,210,255,.34) 92%);opacity:.8;
     animation:sheen 10s ease-in-out infinite;
   }
   @keyframes sheen{0%,100%{opacity:.55}50%{opacity:.92}}
@@ -351,15 +346,13 @@
   /* ---------- glass primitives ---------- */
   .glass{
     position:relative;isolation:isolate;
-    background:linear-gradient(148deg,rgba(255,255,255,.82),rgba(255,255,255,.52));
-    border:1px solid rgba(255,255,255,.72);
+    background:linear-gradient(148deg,rgba(255,255,255,.97),rgba(250,247,242,.94));
+    border:1px solid rgba(255,255,255,.78);
     box-shadow:
       inset 0 1px 1px rgba(255,255,255,.95),
       inset 0 -1px 1px rgba(116,104,94,.10),
       0 0 0 1px rgba(43,37,34,.045),
       0 14px 34px rgba(69,55,44,.10);
-    backdrop-filter:blur(18px) saturate(1.18);
-    -webkit-backdrop-filter:blur(18px) saturate(1.18);
   }
   .glass::before{
     content:"";position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;
@@ -424,7 +417,7 @@
     font-family:'Outfit','Inter',sans-serif;font-size:58px;font-weight:350;line-height:.94;
     letter-spacing:-3.4px;color:#211c19;font-variant-numeric:tabular-nums;
   }
-  .amount-star{width:26px;height:26px;color:var(--gold);transform:translateY(-4px);filter:drop-shadow(0 2px 5px rgba(166,120,38,.35))}
+  .amount-star{width:26px;height:26px;color:var(--gold);transform:translateY(-4px);}
   .price-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-bottom:4px;white-space:nowrap}
   .price-main{font-size:15.5px;font-weight:600;letter-spacing:-.2px;color:#312a26}
   .price-per{font-size:10px;color:var(--muted-2)}
@@ -433,8 +426,7 @@
   .pack{
     height:43px;border-radius:999px;cursor:pointer;
     border:1px solid rgba(58,45,36,.105);
-    background:rgba(255,255,255,.32);
-    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    background:rgba(255,255,255,.86);
     color:#72685f;font-size:12.5px;font-weight:550;letter-spacing:.01em;
     font-variant-numeric:tabular-nums;
     transition:color .18s,background .18s,border-color .18s,box-shadow .18s;
@@ -525,21 +517,18 @@
   .scrim{
     position:absolute;inset:0;z-index:3;
     background:linear-gradient(180deg,rgba(38,31,27,.045) 0%,rgba(38,31,27,.14) 52%,rgba(38,31,27,.30) 100%);
-    -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);
   }
   .sheet{
     position:absolute;z-index:5;left:0;right:0;bottom:0;
     border-radius:34px 34px 0 0;
     padding:11px 20px max(20px,env(safe-area-inset-bottom));
-    background:linear-gradient(168deg,rgba(255,255,255,.915) 0%,rgba(255,255,255,.83) 52%,rgba(252,250,247,.88) 100%);
-    border:1px solid rgba(255,255,255,.9);
+    background:linear-gradient(168deg,rgba(255,255,255,.985) 0%,rgba(255,255,255,.96) 52%,rgba(252,250,247,.97) 100%);
+    border:1px solid rgba(255,255,255,.92);
     border-bottom:0;
     box-shadow:
       inset 0 1px 1px rgba(255,255,255,.98),
       0 -1px 0 rgba(255,255,255,.6),
       0 -24px 70px rgba(48,36,28,.20);
-    -webkit-backdrop-filter:blur(26px) saturate(1.1);
-    backdrop-filter:blur(26px) saturate(1.1);
   }
   .grabber{width:36px;height:4px;border-radius:99px;background:rgba(58,45,36,.16);margin:0 auto 13px}
   .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -565,7 +554,7 @@
     background:linear-gradient(145deg,#f7e7bd 0%,#e2c078 48%,#c79c45 100%);
     box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 6px 14px rgba(168,124,47,.22);
   }
-  .star-tile svg{width:21px;height:21px;color:#fffdf4;filter:drop-shadow(0 1px 2px rgba(120,82,20,.28))}
+  .star-tile svg{width:21px;height:21px;color:#fffdf4;}
   .order-info{display:flex;flex-direction:column;gap:2px;min-width:0}
   .order-info strong{font-size:14.5px;font-weight:600;letter-spacing:-.15px}
   .order-info span{font-size:10.5px;color:var(--muted-2)}
@@ -625,8 +614,8 @@
   .pay-legal-link:hover{color:var(--ink)}
   .terms{
     position:absolute;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;
-    padding:14px;background:rgba(24,18,14,.4);
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    padding:14px;background:rgba(12,16,24,.78);
+    border:1px solid rgba(255,255,255,.12);
     opacity:0;pointer-events:none;transition:opacity .28s ease;
   }
   .terms.is-visible{opacity:1;pointer-events:auto}
@@ -658,7 +647,7 @@
   /* ---------- кому покупаем: себе / в подарок ---------- */
   .order-mode{
     display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:13px;padding:4px;border-radius:16px;
-    background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.7);
+    background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.8);
   }
   .order-mode button{
     height:34px;border:0;border-radius:12px;background:transparent;cursor:pointer;
@@ -716,16 +705,15 @@
   .summary-main{display:flex;flex-direction:column;gap:3px}
   .summary-label{font-size:9.5px;font-weight:550;letter-spacing:.02em;color:var(--muted)}
   .summary-number{display:flex;align-items:baseline;gap:6px;font-family:'Outfit','Inter',sans-serif;font-size:37px;font-weight:400;letter-spacing:-1.8px;line-height:.95;font-variant-numeric:tabular-nums}
-  .summary-number svg{width:18px;height:18px;color:var(--gold);transform:translateY(-2px);filter:drop-shadow(0 2px 4px rgba(166,120,38,.3))}
+  .summary-number svg{width:18px;height:18px;color:var(--gold);transform:translateY(-2px);}
   .summary-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
   .summary-side b{font-size:13px;font-weight:600;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
   .summary-side span{font-size:9px;color:var(--muted-2)}
 
   .segmented{
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:999px;
-    background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.7);
+    background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.8);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   }
   .seg{height:32px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
   .seg:hover{color:var(--ink)}
@@ -745,7 +733,7 @@
     color:#fffdf4;
   }
   .tx-icon.gift{background:linear-gradient(145deg,#f6d7d1 0%,#e39a8a 48%,#c96a58 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 4px 10px rgba(179,83,66,.2)}
-  .tx-icon svg{width:15px;height:15px;filter:drop-shadow(0 1px 1px rgba(120,82,20,.25))}
+  .tx-icon svg{width:15px;height:15px;}
   .tx-main{display:flex;flex-direction:column;gap:1px;min-width:0}
   .tx-main strong{font-size:12.5px;font-weight:600;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tx-main span{font-size:9.5px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -829,10 +817,10 @@
   .toast{
     position:absolute;z-index:20;left:50%;bottom:26px;transform:translate(-50%,14px);
     max-width:calc(100% - 40px);padding:10px 14px;border-radius:16px;
-    background:rgba(35,29,25,.86);color:#fff;font-size:10.5px;line-height:1.35;text-align:center;
+    background:rgba(35,29,25,.94);color:#fff;font-size:10.5px;line-height:1.35;text-align:center;
+    border:1px solid rgba(255,255,255,.14);
     box-shadow:0 10px 30px rgba(30,22,17,.3);
     opacity:0;pointer-events:none;transition:opacity .24s,transform .24s;
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     width:max-content;
   }
   .toast.is-visible{opacity:1;transform:translate(-50%,0)}
@@ -936,7 +924,6 @@
     background:radial-gradient(ellipse at center, rgba(150,96,232,.28), rgba(150,96,232,0) 70%);
   }
   [data-theme="dark"] .star-art{
-    filter:drop-shadow(0 30px 46px rgba(0,0,0,.55)) drop-shadow(0 0 44px rgba(var(--gold-rgb),.20));
   }
   [data-theme="dark"] .dust i{
     background:#fff1c8;
@@ -956,15 +943,13 @@
   [data-theme="dark"] .gyro-pill.is-on{color:#ffd9a0;border-color:rgba(var(--gold-rgb),.34)}
 
   [data-theme="dark"] .glass{
-    background:linear-gradient(148deg,rgba(58,50,44,.72),rgba(25,21,18,.58));
+    background:linear-gradient(148deg,rgba(38,32,27,.96),rgba(20,17,15,.94));
     border-color:rgba(255,255,255,.13);
     box-shadow:
       inset 0 1px 1px rgba(255,255,255,.18),
       inset 0 -1px 1px rgba(0,0,0,.35),
       0 0 0 1px rgba(0,0,0,.25),
       0 16px 38px rgba(0,0,0,.38);
-    -webkit-backdrop-filter:blur(22px) saturate(1.2);
-    backdrop-filter:blur(22px) saturate(1.2);
   }
   [data-theme="dark"] .glass::before{
     background:linear-gradient(135deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.16) 55%,rgba(255,255,255,.03) 78%,rgba(255,255,255,.24) 100%);
@@ -980,7 +965,7 @@
 
   [data-theme="dark"] .amount-number{color:#f7f1e9}
   [data-theme="dark"] .price-main{color:#e8dfd6}
-  [data-theme="dark"] .amount-star{color:#e8c47c;filter:drop-shadow(0 2px 8px rgba(var(--gold-rgb),.35))}
+  [data-theme="dark"] .amount-star{color:#e8c47c;}
   [data-theme="dark"] .badge{
     color:#f3ad96;
     background:rgba(var(--accent-rgb),.11);
@@ -1021,7 +1006,6 @@
   }
   [data-theme="dark"] .scrim{
     background:linear-gradient(180deg,rgba(5,4,3,.08) 0%,rgba(5,4,3,.38) 52%,rgba(5,4,3,.66) 100%);
-    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
   }
   [data-theme="dark"] .sheet{
     background:linear-gradient(168deg,rgba(44,37,31,.96) 0%,rgba(29,24,20,.94) 52%,rgba(22,18,16,.97) 100%);
@@ -1030,8 +1014,6 @@
       inset 0 1px 1px rgba(255,255,255,.16),
       0 -1px 0 rgba(255,255,255,.05),
       0 -30px 80px rgba(0,0,0,.55);
-    -webkit-backdrop-filter:blur(28px) saturate(1.15);
-    backdrop-filter:blur(28px) saturate(1.15);
   }
   [data-theme="dark"] .grabber{background:rgba(255,255,255,.18)}
   [data-theme="dark"] .close-btn{
@@ -1468,7 +1450,6 @@
 
   .gull{
     position:absolute;z-index:3;width:30px;height:14px;color:#5d8cb0;
-    filter:drop-shadow(0 1px 0 rgba(255,255,255,.85)) drop-shadow(0 3px 6px rgba(70,120,160,.28));
     animation:gullFly linear infinite;
   }
   .gull svg{width:100%;height:100%;display:block}
@@ -1491,13 +1472,11 @@
     position:absolute;z-index:5;left:50%;top:47%;width:150px;height:auto;
     transform:translate(-50%,-50%) rotate(-6deg);
     opacity:0;visibility:hidden;transition:opacity .5s ease;
-    filter:drop-shadow(0 8px 14px rgba(20,40,60,.42));
     pointer-events:none;
   }
   [data-season="summer"] .hero-star:not(.has-3d-shades) .star-shades{opacity:1;visibility:visible}
   .star-shades svg{width:100%;height:auto;display:block}
-  [data-theme="dark"] .star-shades{filter:drop-shadow(0 8px 16px rgba(0,0,0,.6))}
-
+  
   /* ---------- ХЭЛЛОУИН: летучие мыши и луна ---------- */
   .moon{
     position:absolute;top:9%;right:8%;width:76px;height:76px;border-radius:50%;
@@ -1542,10 +1521,9 @@
     position:absolute;z-index:7;left:26px;bottom:14px;
     display:flex;align-items:center;gap:8px;
     height:30px;padding:0 6px 0 12px;border-radius:999px;
-    border:1px solid rgba(58,45,36,.12);background:rgba(255,255,255,.5);color:var(--muted);
+    border:1px solid rgba(58,45,36,.12);background:rgba(255,255,255,.94);color:var(--muted);
     font-size:10px;font-weight:550;letter-spacing:.02em;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   }
   .season-switch span{opacity:.7}
   .season-switch[hidden]{display:none!important}
@@ -1585,9 +1563,9 @@
   }
   .alpha-reset{
     position:absolute;z-index:6;right:26px;bottom:14px;height:30px;padding:0 12px;border-radius:999px;cursor:pointer;
-    border:1px solid rgba(58,45,36,.12);background:rgba(255,255,255,.4);color:var(--muted);
+    border:1px solid rgba(58,45,36,.12);background:rgba(255,255,255,.94);color:var(--muted);
     font-size:10px;font-weight:550;letter-spacing:.02em;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
   }
   .alpha-reset:hover{background:rgba(255,255,255,.65);color:var(--ink)}
 
@@ -1761,8 +1739,8 @@
   /* ---------- success ---------- */
   .success{
     position:absolute;inset:0;z-index:32;display:grid;place-items:center;
-    background:rgba(24,18,14,.36);
-    -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+    background:rgba(12,16,24,.78);
+    border:1px solid rgba(255,255,255,.12);
     opacity:0;pointer-events:none;transition:opacity .32s ease;
   }
   .success.is-visible{opacity:1;pointer-events:auto}
@@ -1786,7 +1764,7 @@
     background:linear-gradient(145deg,#f7e7bd 0%,#e2c078 48%,#c79c45 100%);
     box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 10px 26px rgba(168,124,47,.35);
   }
-  .success-star svg{width:31px;height:31px;filter:drop-shadow(0 1px 2px rgba(120,82,20,.3))}
+  .success-star svg{width:31px;height:31px;}
   .success-star::after{
     content:"";position:absolute;inset:-9px;border-radius:50%;
     border:1px solid rgba(var(--gold-rgb),.55);
@@ -1861,7 +1839,6 @@
   }
   [data-theme="dark"] .snowfield i{
     background:radial-gradient(circle at 38% 32%,#ffffff 0%,#e2edff 55%,rgba(160,192,250,.45) 100%);
-    box-shadow:0 0 8px rgba(180,208,255,.55);
   }
   @keyframes snowfall{
     0%{transform:translate3d(0,-16px,0);opacity:0}
@@ -1884,6 +1861,17 @@
   }
   @media (prefers-reduced-motion:reduce){
     .snowfield{display:none}
+  }
+  /* На мобильных не размываем контейнеры с WebGL-звездой:
+     blur поверх canvas — главная причина мерцания и артефактов на Android. */
+  @media (pointer:coarse){
+    .hero-star,
+    .view,
+    .view.is-behind,
+    .app-viewport,
+    .screen--checkout .atmosphere,
+    .screen--checkout .hero-star,
+    .screen.is-sheet-open .view--home .console{filter:none!important}
   }
   .star-art.is-spinning{animation:star-spin .9s cubic-bezier(.22,.61,.36,1)}
   .brand-pill,.icon-pill{cursor:default}
@@ -1957,7 +1945,6 @@
   .splash-star{
     width:92px;height:92px;margin:30px 0 24px;color:var(--gold);
     opacity:0;transform:scale(.55) rotate(-24deg);
-    filter:drop-shadow(0 16px 30px rgba(199,156,69,.34));
     animation:splash-star 1.15s .06s cubic-bezier(.22,1.2,.36,1) forwards;
   }
   .splash-star svg{width:100%;height:100%;display:block}
@@ -2098,7 +2085,7 @@
   .holiday-accessory{
     position:absolute;z-index:6;left:50%;top:-12px;width:150px;
     transform:translateX(-50%) rotate(-6deg);
-    pointer-events:none;filter:drop-shadow(0 8px 14px rgba(40,24,10,.30));
+    pointer-events:none;
   }
   .holiday-accessory svg{display:block;width:100%;height:auto}
   .acc-santa{top:-14px;width:152px}
@@ -2109,7 +2096,7 @@
   .acc-jester{top:-16px;width:138px;transform:translateX(-50%) rotate(-5deg)}
   .acc-bolt{left:auto;right:2px;top:40px;width:64px;transform:rotate(10deg)}
   .acc-medal{left:auto;right:40px;top:48px;width:78px;transform:rotate(9deg)}
-  .acc-epaulette{left:auto;right:34px;top:44px;width:98px;transform:rotate(-36deg);filter:drop-shadow(0 6px 12px rgba(20,30,24,.35))}
+  .acc-epaulette{left:auto;right:34px;top:44px;width:98px;transform:rotate(-36deg);}
   .hero-star.has-3d-santa .acc-santa{display:none}
 
   /* ярлычок ивента над консолью покупки */
@@ -2118,10 +2105,9 @@
     display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
     height:26px;padding:0 12px;border-radius:999px;
     font-size:9.5px;font-weight:650;letter-spacing:.02em;color:var(--accent-deep);
-    background:linear-gradient(148deg,rgba(255,255,255,.78),rgba(255,255,255,.46));
+    background:linear-gradient(148deg,rgba(253,251,247,.96),rgba(244,240,234,.92));
     border:1px solid rgba(255,255,255,.8);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 18px rgba(69,55,44,.10);
-    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   }
   .holiday-note i{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16)}
   [data-theme="dark"] .holiday-note{
@@ -2237,7 +2223,6 @@
       repeating-linear-gradient(118deg,transparent 0 13px,rgba(24,74,52,.62) 13px 17px, transparent 17px 30px);
     -webkit-mask:linear-gradient(126deg,#000 0%,rgba(0,0,0,.85) 46%,transparent 78%);
     mask:linear-gradient(126deg,#000 0%,rgba(0,0,0,.85) 46%,transparent 78%);
-    filter:drop-shadow(0 4px 10px rgba(10,40,26,.28));
   }
   .ny-branch.br1{left:-40px;bottom:calc(100% - 148px);transform:rotate(-8deg);display:none}
   .ny-branch.bl{left:-26px;top:126px;transform:rotate(14deg) scale(.86)}
@@ -2257,10 +2242,9 @@
     position:absolute;right:14px;top:120px;z-index:3;pointer-events:none;
     display:flex;flex-direction:column;align-items:center;gap:1px;
     padding:7px 12px 8px;border-radius:13px;transform:rotate(6deg);
-    background:linear-gradient(148deg,rgba(255,251,238,.9),rgba(255,240,206,.6));
+    background:linear-gradient(148deg,rgba(255,251,238,.97),rgba(255,240,206,.92));
     border:1px solid rgba(216,172,82,.55);
     box-shadow:0 8px 22px rgba(150,112,32,.18),inset 0 1px 0 #fff;
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   }
   .ny-badge b{font-family:'Outfit','Inter',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.5px;color:#9a6b1c;line-height:1}
   .ny-badge span{font-size:7px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#b08a44}
@@ -2320,7 +2304,6 @@
     position:absolute;width:15px;height:15px;background:#ff6b9c;
     transform:rotate(-45deg);opacity:0;border-radius:2px;
     animation:heartDrift var(--d,9s) ease-in-out infinite;animation-delay:var(--delay,0s);
-    filter:drop-shadow(0 5px 9px rgba(210,40,90,.28));
   }
   .hearts i::before,.hearts i::after{
     content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:inherit;
@@ -2385,7 +2368,6 @@
   .def-emblem svg{display:block;width:100%;height:100%;overflow:visible}
   .def-emblem .star-out{
     fill:none;stroke:rgba(168,140,80,.55);stroke-width:1.6;
-    filter:drop-shadow(0 0 6px rgba(201,169,94,.28));
   }
   .def-emblem .star-in{
     fill:rgba(255,255,255,.20);stroke:rgba(168,140,80,.35);stroke-width:1;
@@ -2417,7 +2399,7 @@
   .def-chevron.cv1{left:-46px;top:132px;transform:rotate(-18deg)}
   .def-chevron.cv2{right:-50px;top:222px;transform:rotate(18deg)}
   .def-chevron.cv3{left:18%;bottom:118px;transform:rotate(-18deg) scale(.62);opacity:.5}
-  [data-theme="dark"] .def-chevron path{stroke:rgba(226,198,132,.9);filter:drop-shadow(0 0 6px rgba(226,198,132,.35))}
+  [data-theme="dark"] .def-chevron path{stroke:rgba(226,198,132,.9);}
 
   /* золотая рамка-кант */
   .def-frame{
@@ -2587,7 +2569,7 @@
   .ribbon{
     position:absolute;right:9px;top:138px;width:9px;height:210px;border-radius:5px;
     background:repeating-linear-gradient(180deg,#e8892f 0 9px,#231f1c 9px 18px);
-    opacity:.55;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18));
+    opacity:.55;
   }
 
   /* ---------- 1 СЕНТЯБРЯ ---------- */
@@ -8566,8 +8548,8 @@
       return;
     }
     const count = (season === 'autumn' || season === 'spring')
-      ? (window.innerWidth < 720 ? 16 : 24)   // листьев/лепестков меньше, они крупнее
-      : (window.innerWidth < 720 ? 26 : 38);
+      ? (window.innerWidth < 720 ? 16 : 22)   // листьев/лепестков меньше, они крупнее
+      : (window.innerWidth < 720 ? 24 : 30);  // снежинки: 24–30, без перегруза GPU
     const frag = document.createDocumentFragment();
     for (let i = 0; i < count; i++) {
       const flake = document.createElement('i');
@@ -8584,7 +8566,6 @@
       flake.style.setProperty('--drift', (Math.random() * 26 - 13).toFixed(1) + 'px');
       flake.style.setProperty('--o', (0.5 + Math.random() * 0.4).toFixed(2));
       flake.style.setProperty('--fall', (180 + Math.random() * 90).toFixed(0) + 'px');
-      flake.style.filter = 'blur(' + (size > 3.6 ? 0.5 : 0).toFixed(1) + 'px)';
       frag.appendChild(flake);
     }
     field.appendChild(frag);
@@ -8632,26 +8613,84 @@ if (host) initLiveStar(host);
 
 function initLiveStar(host) {
   try {
-    RectAreaLightUniformsLib.init();
+    const isMobile = window.matchMedia('(pointer: coarse)').matches ||
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    // На телефонах ограничиваем число пикселей и отключаем MSAA:
+    // мобильный Safari сбрасывает WebGL-контекст при перегрузке памяти.
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
     const canvas = document.createElement('canvas');
     canvas.className = 'star-canvas';
     canvas.setAttribute('aria-hidden', 'true');
+    // Явные размеры и прозрачный фон — canvas не должен давать чёрный прямоугольник.
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.style.background = 'transparent';
     host.appendChild(canvas);
 
+    // Если WebGL недоступен, сразу оставляем CSS-звезду (.star-img),
+    // а не пустой/чёрный canvas.
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'default' });
+    if (!gl) throw new Error('WebGL2 unavailable');
+
+    RectAreaLightUniformsLib.init();
+
     const size = 340;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      context: gl,
+      antialias: false,
+      alpha: true,
+      powerPreference: 'default'
+    });
     renderer.setSize(size, size, false);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(pixelRatio);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
+    // Пост-процессинга (Bloom/EffectComposer) здесь нет специально:
+    // на мобильных он съедает видеопамять и вызывает чёрный экран.
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     camera.position.set(0, 0, 10.8);
     camera.lookAt(0, 0, 0);
+
+    /* ---------- восстановление после потери WebGL-контекста ----------
+       iOS выгружает контекст, когда вкладка уходит в фон или заканчивается
+       видеопамять. Пока контекст потерян — показываем CSS-звезду,
+       после восстановления возвращаем 3D. */
+    let contextLost = false;
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      contextLost = true;
+      host.classList.remove('is-live');
+    }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      contextLost = false;
+      try {
+        renderer.setPixelRatio(pixelRatio);
+        renderer.setSize(size, size, false);
+        renderer.render(scene, camera);
+        host.classList.add('is-live');
+      } catch (error) {
+        host.classList.remove('is-live');
+      }
+    }, false);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      try {
+        if (renderer.getContext().isContextLost()) {
+          renderer.forceContextRestore();
+        } else {
+          renderer.render(scene, camera);
+        }
+      } catch (error) {
+        host.classList.remove('is-live');
+      }
+    });
 
     /* ---------- сезонная среда: отражения и свет под тему ----------
        Металл отражает то, что вокруг. Поэтому у каждого сезона свой
@@ -8782,8 +8821,8 @@ function initLiveStar(host) {
       bevelEnabled: true,
       bevelThickness: 0.10,
       bevelSize: 0.055,
-      bevelSegments: 8,
-      curveSegments: 64,
+      bevelSegments: 4,
+      curveSegments: 32,
       steps: 1
     });
     geometry.center();
@@ -8921,7 +8960,7 @@ function initLiveStar(host) {
     /* ---------- снег, лежащий на звезде ---------- */
     const snowGroup = new THREE.Group();
     snowGroup.position.z = 0.26;
-    const snowGeo = new THREE.IcosahedronGeometry(1, 2);
+    const snowGeo = new THREE.IcosahedronGeometry(1, 1);
     const snowFlakes = [];
     const SNOW_COLOR = 0xffffff;
 
@@ -8979,13 +9018,13 @@ function initLiveStar(host) {
 
     // плотная кромка снега по обеим верхним граням
     [-1, 1].forEach(side => {
-      for (let i = 0; i < 52; i++) {
+      for (let i = 0; i < 30; i++) {
         const t = 0.03 + Math.pow(Math.random(), 0.8) * 0.84;
         const pull = 0.86 + Math.random() * 0.13;
         placeOnEdge(t, side, pull, 0.075 + Math.random() * 0.075, 0.62, 0.92 + Math.random() * 0.08, 0.06);
       }
       // второй, чуть более рыхлый слой внутрь
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 14; i++) {
         const t = 0.06 + Math.pow(Math.random(), 0.7) * 0.72;
         const pull = 0.58 + Math.random() * 0.22;
         placeOnEdge(t, side, pull, 0.055 + Math.random() * 0.055, 0.55, 0.7 + Math.random() * 0.22, 0.05);
@@ -8993,7 +9032,7 @@ function initLiveStar(host) {
     });
 
     // шапка на самой вершине — сугроб
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 16; i++) {
       const a = Math.random() * Math.PI * 2;
       const radius = Math.random() * 0.11;
       addSnowBlob(
@@ -9008,7 +9047,7 @@ function initLiveStar(host) {
     }
 
     // снег в ложбинке между верхними и боковыми лучами
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 12; i++) {
       const t = 0.6 + Math.random() * 0.32;
       const side = Math.random() < 0.5 ? -1 : 1;
       placeOnEdge(t, side, 0.78 + Math.random() * 0.18, 0.06 + Math.random() * 0.06, 0.58, 0.8 + Math.random() * 0.18, 0.05);
@@ -9017,7 +9056,7 @@ function initLiveStar(host) {
     // полоса снега по обеим верхним граням (два слоя для объёма)
     [0, 1].forEach(layer => {
       [-1, 1].forEach(side => {
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 18; i++) {
           const t = 0.03 + Math.random() * 0.78;
           const p = edgePoint(t);
           const thickness = 0.16 + (1 - t) * 0.16;
@@ -9355,7 +9394,15 @@ function initLiveStar(host) {
 
     let start = 0;
     let snowAmount = 0;
+    let lastFrameAt = 0;
+    // На мобильных ограничиваем анимацию ~30 fps: плавности хватает,
+    // а нагрузка на GPU и нагрев заметно ниже.
+    const minFrameStep = isMobile ? 1000 / 32 : 0;
     function frame(t) {
+      requestAnimationFrame(frame);
+      if (document.hidden || contextLost) return;
+      if (minFrameStep && t - lastFrameAt < minFrameStep) return;
+      lastFrameAt = t;
       if (!start) start = t;
       const time = t - start;
       pointerX += (targetX - pointerX) * 0.06;
@@ -9379,10 +9426,13 @@ function initLiveStar(host) {
       });
 
       renderer.render(scene, camera);
-      requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   } catch (error) {
+    // Никогда не оставляем чёрный экран: убираем canvas и показываем CSS-звезду.
+    host.classList.remove('is-live');
+    const badCanvas = host.querySelector('.star-canvas');
+    if (badCanvas) badCanvas.remove();
     console.warn('3D star fallback:', error);
   }
 }
